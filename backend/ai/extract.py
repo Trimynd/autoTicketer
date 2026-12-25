@@ -59,9 +59,9 @@ def ask_model(prompt):
         data=json.dumps(payload).encode(),
         headers={"Content-Type": "application/json", "x-goog-api-key": key},
     )
-    for attempt in range(4):  # Gemini often answers 503/429 for a few seconds under load
+    for attempt in range(4):  # Gemini often answers 503/429, or stalls, for a few seconds under load
         try:
-            with urllib.request.urlopen(req, timeout=60) as resp:
+            with urllib.request.urlopen(req, timeout=30) as resp:
                 body = json.load(resp)
             break
         except urllib.error.HTTPError as e:
@@ -69,6 +69,11 @@ def ask_model(prompt):
                 time.sleep(2 ** (attempt + 1))  # 2s, 4s, 8s
                 continue
             raise RuntimeError(f"Gemini API {e.code}: {e.read().decode(errors='replace')[:300]}") from e
+        except (urllib.error.URLError, TimeoutError, ConnectionError) as e:  # network trouble, no HTTP answer
+            if attempt < 3:
+                time.sleep(2 ** (attempt + 1))
+                continue
+            raise RuntimeError(f"Couldn't reach Gemini ({getattr(e, 'reason', e)}). Check the connection and try again.") from e
     try:
         parts = body["candidates"][0]["content"]["parts"]
         return "".join(p.get("text", "") for p in parts if not p.get("thought"))  # skip reasoning parts

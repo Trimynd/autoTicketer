@@ -37,6 +37,38 @@ def test_handoff():
     assert len(store.list_tickets(conn)) == 2  # failed insert left nothing behind
 
 
+def test_logins():
+    store.ITERATIONS = 1_000  # fast hashing for the test only
+    conn = store.connect(":memory:")
+    a, b = store.add_user(conn, "asha", "pw-asha-123"), store.add_user(conn, "ben", "pw-ben-1234")
+    try:
+        store.add_user(conn, "ASHA", "x" * 8)  # names are unique, ignoring case
+        raise AssertionError("duplicate name was accepted")
+    except sqlite3.IntegrityError:
+        pass
+
+    assert store.login(conn, "asha", "wrong") is None
+    assert store.login(conn, "nobody", "pw-asha-123") is None
+    token = store.login(conn, " Asha ", "pw-asha-123")
+    assert store.session_user(conn, token)["id"] == a
+    assert store.session_user(conn, "forged") is None and store.session_user(conn, None) is None
+    assert token not in str(conn.execute("SELECT * FROM sessions").fetchall()[0][:])  # only the hash is stored
+
+    [mine] = store.add_tickets(conn, [{"summary": "Asha's", "type": "task"}], status="failed", user_id=a)
+    [theirs] = store.add_tickets(conn, [{"summary": "Ben's", "type": "task"}], status="failed", user_id=b)
+    assert [r["id"] for r in store.list_tickets(conn, user_id=a)] == [mine]
+    assert store.approve(conn, [mine, theirs], user_id=a) == 1  # can't retry someone else's
+    assert store.list_tickets(conn, "failed")[0]["id"] == theirs
+
+    store.logout(conn, token)
+    assert store.session_user(conn, token) is None
+    token = store.login(conn, "asha", "pw-asha-123")
+    assert store.set_password(conn, "asha", "new-pw-1234")
+    assert store.session_user(conn, token) is None  # password change logs out
+    assert store.login(conn, "asha", "pw-asha-123") is None and store.login(conn, "asha", "new-pw-1234")
+
+
 if __name__ == "__main__":
     test_handoff()
+    test_logins()
     print("ok")
