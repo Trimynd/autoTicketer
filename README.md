@@ -56,6 +56,7 @@ cd autoTicketer
 Needs Python 3.10+ and nothing else to install. Get a key at [Google AI Studio](https://aistudio.google.com/apikey).
 
 ```bash
+cd backend
 export GEMINI_API_KEY=...            # PowerShell: $env:GEMINI_API_KEY="..."
 python -m ai "login is broken AGAIN!! rahul can you look, urgent"
 python -m db list                    # review what the AI made
@@ -63,22 +64,25 @@ python -m db approve all             # or: python -m db approve 3 5
 python test_handoff.py               # check without calling the API
 ```
 
-`GEMINI_MODEL` switches the model (default `gemma-3-4b-it`). `TICKETS_DB` moves the database file (default `tickets.db`).
-
 ### 🗂️ How it fits together
 
 ```
 message ─▶ ai/ ─▶ tickets.db ─▶ you approve ─▶ git/ ─▶ Codebase / GitLab
 ```
 
-| Folder | Job | Status |
-| :-- | :-- | :-- |
-| `ai/` | Turns a message into tickets with Gemma, checks the reply, writes `pending` rows | ✅ |
-| `db/` | The SQLite queue and the review commands. Allowed `type`, `priority` and `status` values live in `db/store.py` only | ✅ |
-| `git/codebase/` | Sends `approved` rows to Codebase, writes back `created` + ticket number or `failed` + error. Rules in [`git/README.md`](git/README.md) | in progress |
-| `git/gitlab/` | Same, for GitLab issues | in progress |
+```
+autoTicketer/
+├── backend/            Python, see backend/README.md
+│   ├── ai/             message → tickets (Gemma)              ✅
+│   ├── db/             SQLite queue + review commands          ✅
+│   └── git/
+│       ├── codebase/   approved rows → Codebase                in progress
+│       └── gitlab/     approved rows → GitLab issues           in progress
+├── frontend/           web app, not started
+└── assets/             README images
+```
 
-Folders talk only through the `tickets` table in `db/store.py`, so each one can be worked on separately. Change that table only together.
+Folders talk only through the `tickets` table in [`backend/db/store.py`](backend/db/store.py), so each one can be worked on separately. Change that table only together.
 
 ## 🤝 Contributing
 

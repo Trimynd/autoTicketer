@@ -1,2 +1,23 @@
+# secrets
+.env
+.env.*
+!.env.example
+
+# backend
 tickets.db*
 __pycache__/
+*.pyc
+.venv/
+venv/
+
+# frontend
+node_modules/
+dist/
+build/
+.next/
+
+# editors / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
