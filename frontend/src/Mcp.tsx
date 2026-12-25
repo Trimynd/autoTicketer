@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Bot, Check, Copy, Plug, X } from "lucide-react";
+import { Bot, Check, Copy, Plug, ShieldCheck, Terminal, UserRound, X } from "lucide-react";
 import type { McpStatus } from "./api";
 import { ago } from "./labels";
 
@@ -14,7 +14,7 @@ const APPS: [RegExp, string][] = [
 ];
 const appName = (raw: string) => APPS.find(([re]) => re.test(raw))?.[1] ?? raw;
 
-type Setup = { id: string; label: string; steps: string; code: string };
+type Setup = { id: string; label: string; target: string; steps: string; code: string };
 
 function setups({ python, server, env }: McpStatus["setup"]): Setup[] {
   const config = (key: string, extra: object = {}) =>
@@ -26,37 +26,42 @@ function setups({ python, server, env }: McpStatus["setup"]): Setup[] {
     {
       id: "claude-code",
       label: "Claude Code",
-      steps: "Run this once in a terminal. Then Claude Code has the tools in every folder.",
+      target: "Terminal",
+      steps: "Run this once in your terminal. Claude Code will then have the tools in every folder.",
       code: `claude mcp add ${flags.join(" ")} --scope user autoticketer -- "${python}" "${server}"`,
-    },
-    {
-      id: "claude-desktop",
-      label: "Claude Desktop",
-      steps: "Settings → Developer → Edit Config. Add this to claude_desktop_config.json, then restart Claude.",
-      code: shared,
     },
     {
       id: "antigravity",
       label: "Antigravity",
-      steps: "Agent panel → ⋯ → MCP Servers → Manage MCP Servers → View raw config. Add this to mcp_config.json.",
+      target: "mcp_config.json",
+      steps: "Agent panel → ⋯ → MCP Servers → Manage MCP Servers → View raw config, then add this block.",
+      code: shared,
+    },
+    {
+      id: "claude-desktop",
+      label: "Claude Desktop",
+      target: "claude_desktop_config.json",
+      steps: "Settings → Developer → Edit Config, add this block, then restart Claude Desktop.",
       code: shared,
     },
     {
       id: "cursor",
       label: "Cursor",
-      steps: "Settings → MCP → Add new global MCP server. Add this to mcp.json.",
+      target: "mcp.json",
+      steps: "Settings → MCP → Add new global MCP server, then paste this configuration.",
       code: shared,
     },
     {
       id: "vscode",
       label: "VS Code",
-      steps: "Command Palette → MCP: Open User Configuration. Add this to mcp.json.",
+      target: "mcp.json",
+      steps: "Command Palette → MCP: Open User Configuration, then paste this configuration.",
       code: config("servers", { type: "stdio" }),
     },
   ];
 }
 
-function CodeBlock({ code }: { code: string }) {
+function CodeBlock({ target, code }: { target: string; code: string }) {
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
@@ -66,18 +71,24 @@ function CodeBlock({ code }: { code: string }) {
   }, [copied]);
 
   return (
-    <div className="code">
+    <div className="mcp-code-card">
+      <div className="mcp-code-bar">
+        <span className="mcp-code-target">
+          <Terminal size={13} aria-hidden="true" />
+          {target}
+        </span>
+        <button
+          type="button"
+          className={`mcp-copy-btn${copied ? " copied" : ""}`}
+          onClick={() => navigator.clipboard.writeText(code).then(() => setCopied(true))}
+        >
+          {copied ? <Check size={13} aria-hidden="true" /> : <Copy size={13} aria-hidden="true" />}
+          {copied ? "Copied" : "Copy"}
+        </button>
+      </div>
       <pre>
         <code>{code}</code>
       </pre>
-      <button
-        type="button"
-        className="copy"
-        onClick={() => navigator.clipboard.writeText(code).then(() => setCopied(true))}
-      >
-        {copied ? <Check size={14} aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}
-        {copied ? "Copied" : "Copy"}
-      </button>
     </div>
   );
 }
@@ -87,74 +98,119 @@ function McpPanel({ status, onClose }: { status: McpStatus; onClose: () => void 
   const [pick, setPick] = useState(all[0].id);
   const current = all.find((s) => s.id === pick) ?? all[0];
   const n = status.clients.length;
+  const liveNames = new Set(status.clients.map((c) => appName(c.name).toLowerCase()));
+  const configuredOnly = (status.configured ?? []).filter((a) => !liveNames.has(a.name.toLowerCase()));
+  const total = n + configuredOnly.length;
 
   return (
     <div className="mcp-panel">
       <header className="mcp-head">
-        <span className="mcp-icon">
-          <Plug size={20} aria-hidden="true" />
+        <span className={`mcp-icon${n ? " on" : total ? " ready" : ""}`}>
+          <Plug size={19} aria-hidden="true" />
         </span>
-        <div>
-          <h2 id="mcp-title">Connect to MCP</h2>
+        <div className="mcp-head-text">
+          <div className="mcp-title-row">
+            <h2 id="mcp-title">Connect to MCP</h2>
+            <span className={`mcp-status-pill${n ? " on" : total ? " ready" : ""}`}>
+              <i aria-hidden="true" />
+              {n ? `${n} live` : total ? `${total} configured` : "Offline"}
+            </span>
+          </div>
           <p className="help">
-            Let Claude or another AI app turn messages into tickets for you. It drafts on its own and asks you before
-            approving anything.
+            Let your AI assistant draft, approve, and sync tickets directly with your workspace.
           </p>
         </div>
-        <button type="button" className="icon-btn" aria-label="Close" onClick={onClose}>
+        <button type="button" className="icon-btn mcp-close" aria-label="Close" onClick={onClose}>
           <X size={18} aria-hidden="true" />
         </button>
       </header>
 
-      <section className="mcp-section" aria-labelledby="mcp-live">
-        <h3 id="mcp-live" className="section-title">
-          Connected now <span className="count">{n}</span>
-        </h3>
-        {n ? (
-          <ul className="mcp-clients">
-            {status.clients.map((c, i) => (
-              <li key={i}>
-                <span className="app-icon">
-                  <Bot size={18} aria-hidden="true" />
-                </span>
-                <div className="app-text">
-                  <strong>{appName(c.name)}</strong>
-                  <span className="muted small">
-                    {c.name}
-                    {c.version && ` ${c.version}`} · connected {ago(c.connected_at)}
+      <div className="mcp-body">
+        <section className="mcp-section" aria-labelledby="mcp-live">
+          <h3 id="mcp-live" className="section-title">
+            Connected apps <span className="count">{total}</span>
+          </h3>
+          {total ? (
+            <ul className="mcp-clients">
+              {status.clients.map((c, i) => (
+                <li key={`live-${c.name}-${i}`}>
+                  <span className="app-icon">
+                    <Bot size={17} aria-hidden="true" />
                   </span>
-                </div>
-                <span className="badge s-created">
-                  <i aria-hidden="true" />
-                  Live
-                </span>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="mcp-empty">No app is connected yet. Set one up below; it shows here as soon as the app starts.</p>
-        )}
-      </section>
+                  <div className="app-text">
+                    <strong>{appName(c.name)}</strong>
+                    <span className="muted small">
+                      {c.name}
+                      {c.version && ` v${c.version}`} · connected {ago(c.connected_at)}
+                      {c.supports_sampling ? " · Auto-draft enabled" : ""}
+                    </span>
+                  </div>
+                  <span className="mcp-live-badge">
+                    <i aria-hidden="true" />
+                    {c.supports_sampling ? "Auto-draft" : "Live"}
+                  </span>
+                </li>
+              ))}
+              {configuredOnly.map((a) => (
+                <li key={`cfg-${a.name}`} className="configured">
+                  <span className="app-icon">
+                    <Bot size={17} aria-hidden="true" />
+                  </span>
+                  <div className="app-text">
+                    <strong>{a.name}</strong>
+                    <span className="muted small">
+                      Configured{a.user ? ` as ${a.user}` : ""} · refresh MCP in {a.name} to stream live status
+                    </span>
+                  </div>
+                  <span className="mcp-ready-badge">
+                    <i aria-hidden="true" />
+                    Configured
+                  </span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <div className="mcp-empty">
+              <span className="mcp-empty-icon" aria-hidden="true">
+                <Bot size={18} />
+              </span>
+              <div>
+                <strong>No AI app connected yet</strong>
+                <p>Configure one below — it will appear here automatically once the app starts or reloads MCP.</p>
+              </div>
+            </div>
+          )}
+        </section>
 
-      <section className="mcp-section" aria-labelledby="mcp-setup">
-        <h3 id="mcp-setup" className="section-title">
-          Set up an app
-        </h3>
-        <div className="segmented" role="group" aria-label="App">
-          {all.map((s) => (
-            <button key={s.id} type="button" aria-pressed={s.id === pick} onClick={() => setPick(s.id)}>
-              {s.label}
-            </button>
-          ))}
-        </div>
-        <p className="steps">{current.steps}</p>
-        <CodeBlock key={current.id} code={current.code} />
-        <p className="muted small">
-          If the file already has other servers, add <code>autoticketer</code> next to them. Tickets go to your login (
-          <strong>{status.setup.env.AUTOTICKETER_USER}</strong>). It can draft, approve and track tickets, push them to Codebase, and read Codebase
-          tickets, notes and working hours. Anything that changes Codebase asks you first.
-        </p>
-      </section>
+        <section className="mcp-section" aria-labelledby="mcp-setup">
+          <h3 id="mcp-setup" className="section-title">
+            Quick setup
+          </h3>
+          <div className="segmented" role="group" aria-label="App">
+            {all.map((s) => (
+              <button key={s.id} type="button" aria-pressed={s.id === pick} onClick={() => setPick(s.id)}>
+                {s.label}
+              </button>
+            ))}
+          </div>
+          <p className="mcp-steps">{current.steps}</p>
+          <CodeBlock key={current.id} target={current.target} code={current.code} />
+        </section>
+      </div>
+
+      <footer className="mcp-foot">
+        <span className="mcp-user-chip">
+          <UserRound size={13} aria-hidden="true" />
+          Login: <strong>{status.setup.env.AUTOTICKETER_USER}</strong>
+        </span>
+        <span className="mcp-foot-note">
+          <ShieldCheck size={14} aria-hidden="true" />
+          <span>
+            If your config already has servers, add <code>autoticketer</code> alongside them. Changes to Codebase
+            always ask first.
+          </span>
+        </span>
+      </footer>
     </div>
   );
 }
@@ -162,22 +218,30 @@ function McpPanel({ status, onClose }: { status: McpStatus; onClose: () => void 
 export default function McpButton({ status }: { status: McpStatus | null }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const n = status?.clients.length ?? 0;
-  const label = n ? `Connected to MCP (${n})` : "Connect to MCP";
+  const cfg = status?.configured?.length ?? 0;
+  const count = n || cfg;
+  const label = n ? `Connected to MCP (${n})` : cfg ? `MCP configured (${cfg})` : "Connect to MCP";
 
   return (
     <>
       <button
         type="button"
-        className={`mcp-btn${n ? " on" : ""}`}
+        className={`mcp-btn${n ? " on" : cfg ? " ready" : ""}`}
         aria-haspopup="dialog"
         aria-label={label}
         title={label}
         disabled={!status}
         onClick={() => dialog.current?.showModal()}
       >
-        {n ? <span className="live-dot" aria-hidden="true" /> : <Plug size={16} aria-hidden="true" />}
-        <span className="mcp-label">{n ? "Connected to MCP" : "Connect to MCP"}</span>
-        {n > 0 && <span className="mcp-count">({n})</span>}
+        {n ? (
+          <span className="live-dot" aria-hidden="true" />
+        ) : cfg ? (
+          <span className="ready-dot" aria-hidden="true" />
+        ) : (
+          <Plug size={16} aria-hidden="true" />
+        )}
+        <span className="mcp-label">{n ? "Connected to MCP" : cfg ? "MCP configured" : "Connect to MCP"}</span>
+        {count > 0 && <span className="mcp-count">({count})</span>}
       </button>
       <dialog
         ref={dialog}

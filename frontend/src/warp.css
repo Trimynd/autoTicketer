@@ -1,29 +1,19 @@
-/* 3D login backdrop. Everything flows away from the viewer into the core at the vanishing point.
-   --vx/--vy place the vanishing point; --px/--py (-1..1) follow the pointer and ease via @property. */
-@property --px {
-  syntax: "<number>";
-  inherits: true;
-  initial-value: 0;
-}
-@property --py {
-  syntax: "<number>";
-  inherits: true;
-  initial-value: 0;
-}
-
 .warp {
   --vx: 50%;
   --vy: 18%;
+  --px: 0;
+  --py: 0;
   --sky: 125 211 252;
   position: fixed;
   inset: 0;
   z-index: 0;
   overflow: hidden;
   pointer-events: none;
+  isolation: isolate;
+  contain: strict;
   background: radial-gradient(circle at var(--vx) var(--vy), #0c2d52 0, #071426 35%, #03070f 75%);
   perspective: 800px;
   perspective-origin: var(--vx) var(--vy);
-  transition: --px 900ms var(--ease), --py 900ms var(--ease);
 }
 .warp::after {
   content: "";
@@ -47,7 +37,8 @@
 .warp-cam {
   left: var(--vx);
   top: var(--vy);
-  transform: rotateY(calc(var(--px) * -6deg)) rotateX(calc(var(--py) * 5deg));
+  transform: rotateY(calc(var(--px) * -5deg)) rotateX(calc(var(--py) * 4deg));
+  transition: transform 180ms ease-out;
 }
 .warp-roll {
   animation: warp-sway 16s ease-in-out infinite;
@@ -65,19 +56,20 @@
 /* ---------- Conveyor floor ---------- */
 .warp-floor {
   position: absolute;
-  width: 3200px;
-  height: 4000px;
-  margin: -2000px 0 0 -1600px;
+  width: 1800px;
+  height: 2200px;
+  margin: -1100px 0 0 -900px;
   background:
     linear-gradient(90deg, rgb(var(--sky) / 0.28) 2px, transparent 2px) 0 0 / 120px 120px,
     linear-gradient(rgb(var(--sky) / 0.28) 2px, transparent 2px) 0 0 / 120px 120px;
   mask-image: linear-gradient(transparent, #000 35%, #000 80%, transparent);
-  transform: translateY(340px) translateZ(-1600px) rotateX(90deg) translateY(0);
+  transform: translateY(340px) translateZ(-1100px) rotateX(90deg) translateY(0);
   animation: warp-floor 1.4s linear infinite;
+  will-change: transform;
 }
 @keyframes warp-floor {
   to {
-    transform: translateY(340px) translateZ(-1600px) rotateX(90deg) translateY(-120px);
+    transform: translateY(340px) translateZ(-1100px) rotateX(90deg) translateY(-120px);
   }
 }
 
@@ -86,9 +78,9 @@
   position: absolute;
   display: grid;
   align-content: space-between;
-  width: 4000px;
-  height: 720px;
-  margin: -360px 0 0 -2000px;
+  width: 2200px;
+  height: 520px;
+  margin: -260px 0 0 -1100px;
   overflow: hidden;
   font: 500 20px/1 var(--mono);
   white-space: nowrap;
@@ -97,15 +89,16 @@
 }
 .warp-wall.left {
   --dir: to right;
-  transform: translate3d(-620px, -80px, -1600px) rotateY(90deg);
+  transform: translate3d(-620px, -80px, -1100px) rotateY(90deg);
 }
 .warp-wall.right {
   --dir: to left;
-  transform: translate3d(620px, -80px, -1600px) rotateY(-90deg);
+  transform: translate3d(620px, -80px, -1100px) rotateY(-90deg);
 }
 .warp-row {
   width: max-content;
   animation: warp-stream linear infinite;
+  will-change: transform;
 }
 .warp-row:nth-child(3n) {
   color: rgb(253 230 138 / 0.45);
@@ -339,6 +332,7 @@
 .login-card {
   position: relative;
   z-index: 1;
+  transform: translateZ(0); /* own GPU layer, or Chrome can paint bands of the 3D scene over it */
   box-shadow: 0 30px 80px rgb(0 0 0 / 0.5);
 }
 @media (min-width: 1024px) {

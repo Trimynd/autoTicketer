@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { AlertCircle, Inbox, RotateCcw, Search, X } from "lucide-react";
 import type { SavedTicket } from "./api";
+import Pagination, { paginate } from "./Pagination";
 import { parsePoints, parseSections } from "./template";
 import { ago, labelOf, parseTime, Priority, StatusBadge, TYPES, TypeIcon } from "./labels";
 
@@ -14,14 +15,17 @@ const FILTERS = [
 
 type Props = {
   tickets: SavedTicket[];
+  loading?: boolean;
   lit: Set<number>;
   onSeen: (id: number) => void;
   onRetry: (id: number) => Promise<void>;
 };
 
-export default function Queue({ tickets, lit, onSeen, onRetry }: Props) {
+export default function Queue({ tickets, loading = false, lit, onSeen, onRetry }: Props) {
   const [filter, setFilter] = useState<string>("all");
   const [query, setQuery] = useState("");
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(8);
   const [openId, setOpenId] = useState<number | null>(null);
 
   const count = (key: string) => (key === "all" ? tickets.length : tickets.filter((t) => t.status === key).length);
@@ -31,6 +35,7 @@ export default function Queue({ tickets, lit, onSeen, onRetry }: Props) {
       (filter === "all" || t.status === filter) &&
       (!q || `${t.id} ${t.summary} ${t.assignee}`.toLowerCase().includes(q)),
   );
+  const paged = paginate(rows, page, pageSize);
   const open = tickets.find((t) => t.id === openId) ?? null;
 
   useEffect(() => {
@@ -72,7 +77,29 @@ export default function Queue({ tickets, lit, onSeen, onRetry }: Props) {
         </div>
 
         <div className="card table-card">
-          {rows.length ? (
+          {loading && tickets.length === 0 ? (
+            <>
+              <div className="cb-loading-head">
+                <span className="cb-dots" aria-hidden="true">
+                  <span />
+                  <span />
+                  <span />
+                </span>
+                <span>Loading your ticket queue…</span>
+              </div>
+              <div className="cb-skel-list">
+                {[0, 1, 2, 3].map((i) => (
+                  <div key={i} className="cb-skel-row">
+                    <div className="cb-skel-bar" />
+                    <div className="cb-skel-bar" />
+                    <div className="cb-skel-bar" />
+                    <div className="cb-skel-bar" />
+                    <div className="cb-skel-bar" />
+                  </div>
+                ))}
+              </div>
+            </>
+          ) : rows.length ? (
             <table className="tickets">
               <thead>
                 <tr>
@@ -85,7 +112,7 @@ export default function Queue({ tickets, lit, onSeen, onRetry }: Props) {
                 </tr>
               </thead>
               <tbody>
-                {rows.map((t) => (
+                {paged.slice.map((t) => (
                   <tr
                     key={t.id}
                     className={[lit.has(t.id) && "lit", t.id === openId && "open"].filter(Boolean).join(" ")}
@@ -131,6 +158,16 @@ export default function Queue({ tickets, lit, onSeen, onRetry }: Props) {
                   : "Approved drafts land here and go to Codebase on the next sync."}
               </p>
             </div>
+          )}
+          {rows.length > 0 && (
+            <Pagination
+              total={rows.length}
+              page={paged.safePage}
+              pageSize={pageSize}
+              pageSizes={[5, 8, 15, 25]}
+              onPageChange={setPage}
+              onPageSizeChange={setPageSize}
+            />
           )}
         </div>
       </div>

@@ -3,8 +3,8 @@ import { AlertCircle, Eye, EyeOff, Loader2, LogIn } from "lucide-react";
 import { api, type User } from "./api";
 import Warp, { corePoint } from "./Warp";
 
-const FLY_MS = 1400; // the launch in warp.css: the card dives into the core, then the scene fades into the app
-const DEPTH = 5; // the card ends 4000px deep under perspective(1000px): screen offset × (1000 + 4000) / 1000
+const FLY_MS = 1400;
+const DEPTH = 5;
 
 export default function Login({ onLogin }: { onLogin: (user: User) => void }) {
   const [username, setUsername] = useState("");
@@ -15,7 +15,6 @@ export default function Login({ onLogin }: { onLogin: (user: User) => void }) {
   const [flying, setFlying] = useState(false);
   const card = useRef<HTMLFormElement>(null);
 
-  // Fly the card into the core, then log in. Straight in when motion is reduced.
   function launch(user: User) {
     const core = corePoint();
     const el = card.current;
@@ -113,13 +112,13 @@ export default function Login({ onLogin }: { onLogin: (user: User) => void }) {
           </p>
         )}
 
-        <button type="submit" className="btn primary" disabled={busy || flying}>
-          {busy || flying ? (
+        <button type="submit" className="btn primary" disabled={busy}>
+          {busy ? (
             <Loader2 className="spin" size={16} aria-hidden="true" />
           ) : (
             <LogIn size={16} aria-hidden="true" />
           )}
-          {busy || flying ? "Logging in…" : "Log in"}
+          {busy ? "Logging in…" : "Log in"}
         </button>
         <p className="help small">
           No account? Ask whoever runs the server to add you with <code>python -m db adduser NAME</code>

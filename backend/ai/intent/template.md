@@ -1,10 +1,10 @@
 ## Ticket template
 
-Write each ticket's description as short bullet points, one fact per line, each line starting with "- ".
+Write each ticket's description as structured, actionable bullet points, one point per line, each starting with "- ".
 No headings, no bold, no blank lines, nothing before the first bullet.
-Use only what the message says. Leave out anything it does not say; do not write "Not given".
+Keep every concrete detail from the message (repo, component, error, steps, environment) and add clear action / acceptance criteria so the ticket is as thorough as a real CodebaseHQ ticket. Do not fabricate fake stack traces or version numbers.
 
-Cover these, in this order, when the message gives them:
-- bug: what happens, steps to reproduce, what should happen instead, where (browser, device, app version)
-- enhancement: the problem, what to build or change, when it counts as done
-- task: what to do, when it counts as done
+Cover these, in order:
+- bug: what is broken or at risk, affected repo/component/environment (if mentioned), steps to reproduce (if mentioned), expected behavior / fix criteria
+- enhancement: what problem or gap this solves, what to build or change, acceptance criteria for done
+- task: objective and scope, concrete steps to complete, verification criteria

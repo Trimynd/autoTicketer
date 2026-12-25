@@ -32,7 +32,7 @@ const CODE = [
   "✓ in Codebase #1287",
 ];
 
-const N = 24; // tickets in flight
+const N = 10; // tickets in flight (balanced for smooth 60fps GPU compositing)
 const DUR = 18; // seconds from the edge of the screen to the core; keep in step with warp.css
 
 const tickets = Array.from({ length: N }, (_, i) => {
@@ -54,10 +54,9 @@ const tickets = Array.from({ length: N }, (_, i) => {
   };
 });
 
-const rows = Array.from({ length: 12 }, (_, i) => {
+const rows = Array.from({ length: 6 }, (_, i) => {
   const k = i % CODE.length;
-  // twice round the tokens so one copy is longer than the 4000px wall: the loop never shows a gap
-  const line = ([...CODE.slice(k), ...CODE.slice(0, k)].join("   ·   ") + "   ·   ").repeat(2);
+  const line = [...CODE.slice(k), ...CODE.slice(0, k)].join("   ·   ") + "   ·   ";
   return { text: line + line, style: { animationDuration: `${14 + (i % 4) * 5}s` } as CSSProperties };
 });
 
@@ -86,12 +85,20 @@ export default function Warp({ go = false }: { go?: boolean }) {
 
   useEffect(() => {
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    let raf = 0;
     const move = (e: PointerEvent) => {
-      ref.current?.style.setProperty("--px", String((e.clientX / innerWidth) * 2 - 1));
-      ref.current?.style.setProperty("--py", String((e.clientY / innerHeight) * 2 - 1));
+      if (raf) return;
+      raf = requestAnimationFrame(() => {
+        raf = 0;
+        ref.current?.style.setProperty("--px", String((e.clientX / innerWidth) * 2 - 1));
+        ref.current?.style.setProperty("--py", String((e.clientY / innerHeight) * 2 - 1));
+      });
     };
-    addEventListener("pointermove", move);
-    return () => removeEventListener("pointermove", move);
+    addEventListener("pointermove", move, { passive: true });
+    return () => {
+      if (raf) cancelAnimationFrame(raf);
+      removeEventListener("pointermove", move);
+    };
   }, []);
 
   return (

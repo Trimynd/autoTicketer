@@ -46,6 +46,19 @@ def _pick_open_status_id(statuses: list[dict]) -> Optional[str]:
     return statuses[0]["id"] if statuses else None
 
 
+def _match_category_id(categories: list[dict], name: Optional[str]) -> Optional[str]:
+    if not name or not name.strip():
+        return None
+    q = name.strip().lower()
+    for c in categories:
+        if c["name"].strip().lower() == q or str(c["id"]) == q:
+            return c["id"]
+    for c in categories:
+        if q in c["name"].strip().lower():
+            return c["id"]
+    return None
+
+
 def _match_assignee_id(assignees: list[dict], name: Optional[str]) -> Optional[str]:
     if not name or not name.strip():
         return None
@@ -110,13 +123,20 @@ def _sync(conn, client, project: str, dry_run: bool = False) -> list[dict]:
 
     priorities = client.list_priorities(project)
     statuses = client.list_statuses(project)
+    categories = client.list_categories(project)
     assignees = client.list_assignees(project)
     default_status_id = _pick_open_status_id(statuses)
+
+    default_me = getattr(client, "username", "")
+    default_me = default_me.split("/")[-1] if default_me else ""
 
     results = []
     for row in rows:
         priority_id = _pick_priority_id(priorities, row["priority"])
-        assignee_id = _match_assignee_id(assignees, row["assignee"])
+        assignee_id = _match_assignee_id(assignees, row["assignee"] or default_me)
+        category_val = row["category"] if "category" in row.keys() else ""
+        tags_val = row["tags"] if "tags" in row.keys() else ""
+        category_id = _match_category_id(categories, category_val)
 
         if dry_run:
             results.append({
@@ -125,7 +145,9 @@ def _sync(conn, client, project: str, dry_run: bool = False) -> list[dict]:
                 "type": row["type"],
                 "priority_id": priority_id,
                 "status_id": default_status_id,
+                "category_id": category_id,
                 "assignee_id": assignee_id,
+                "tags": tags_val,
                 "dry_run": True,
             })
             continue
@@ -139,6 +161,8 @@ def _sync(conn, client, project: str, dry_run: bool = False) -> list[dict]:
                 status_id=default_status_id,
                 description=row["description"],
                 assignee_id=assignee_id,
+                category_id=category_id,
+                tags=tags_val,
             )
             with conn:
                 conn.execute(

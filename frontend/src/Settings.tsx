@@ -1,217 +1,97 @@
 import { useEffect, useState } from "react";
-import { CheckCircle2, KeyRound, Shield, UserPlus } from "lucide-react";
-import { api, type AdminUser, type User } from "./api";
+import { ArrowUpRight, CheckCircle2, FolderGit2, Shield, Star } from "lucide-react";
+import { api, type TrackerConnection, type User } from "./api";
 
-export default function Settings({ user, onSaved }: { user: User; onSaved: () => void }) {
-  const [account, setAccount] = useState("");
-  const [username, setUsername] = useState("");
-  const [apiKey, setApiKey] = useState("");
-  const [project, setProject] = useState("");
-  const [projects, setProjects] = useState<{ name: string; permalink: string }[]>([]);
-  const [hasKey, setHasKey] = useState(false);
-  const [cbMsg, setCbMsg] = useState<string | null>(null);
-  const [cbBusy, setCbBusy] = useState(false);
-
-  const [users, setUsers] = useState<AdminUser[]>([]);
-  const [newUser, setNewUser] = useState("");
-  const [newPass, setNewPass] = useState("");
-  const [newAdmin, setNewAdmin] = useState(false);
-  const [adminMsg, setAdminMsg] = useState<string | null>(null);
+export default function Settings({ onSaved }: { user?: User; onSaved: () => void }) {
+  const [conns, setConns] = useState<TrackerConnection[]>([]);
+  const [msg, setMsg] = useState<string | null>(null);
 
   useEffect(() => {
-    api.codebaseSettings().then((s) => {
-      setAccount(s.account);
-      setUsername(s.username);
-      setProject(s.project);
-      setHasKey(Boolean(s.has_api_key));
-      if (s.configured) {
-        api.codebaseMeta(s.project || undefined).then((m) => setProjects(m.projects || [])).catch(() => {});
-      }
-    }).catch(() => {});
+    api.connections().then((r) => setConns(r.connections)).catch(() => {});
+  }, []);
 
-    if (user.is_admin) {
-      api.adminUsers().then((r) => setUsers(r.users)).catch(() => {});
-    }
-  }, [user.is_admin]);
-
-  async function saveCodebase(e: React.FormEvent) {
-    e.preventDefault();
-    setCbBusy(true);
-    setCbMsg(null);
+  async function makeDefault(id: number) {
+    setMsg(null);
     try {
-      const res = await api.saveCodebaseSettings({ account, username, api_key: apiKey, project });
-      setAccount(res.account);
-      setProject(res.project);
-      setProjects(res.projects || []);
-      setHasKey(true);
-      setApiKey("");
-      setCbMsg(`Connected to CodebaseHQ (${res.account} / ${res.project})!`);
+      const res = await api.setDefaultConnection(id);
+      setConns(res.connections);
+      setMsg("Default connection updated — pushes & MCP will now target this connection.");
       onSaved();
     } catch (err) {
-      setCbMsg(err instanceof Error ? err.message : String(err));
-    } finally {
-      setCbBusy(false);
-    }
-  }
-
-  async function addUser(e: React.FormEvent) {
-    e.preventDefault();
-    setAdminMsg(null);
-    try {
-      await api.adminAddUser({ username: newUser, password: newPass, is_admin: newAdmin });
-      setAdminMsg(`Created user '${newUser}'.`);
-      setNewUser("");
-      setNewPass("");
-      setNewAdmin(false);
-      const r = await api.adminUsers();
-      setUsers(r.users);
-    } catch (err) {
-      setAdminMsg(err instanceof Error ? err.message : String(err));
+      setMsg(err instanceof Error ? err.message : String(err));
     }
   }
 
   return (
-    <div style={{ display: "grid", gap: "16px", maxWidth: "780px" }}>
-      <div className="card" style={{ padding: "14px 20px", display: "flex", flexWrap: "wrap", gap: "10px", alignItems: "center", justifyContent: "space-between" }}>
-        <strong>Connections</strong>
-        <div style={{ display: "flex", flexWrap: "wrap", gap: "8px" }}>
-          <span className="pill">
-            CodebaseHQ: <strong>{hasKey ? `Connected (${project || account})` : "Not connected"}</strong>
-          </span>
-          <span className="pill">
-            GitLab: <strong>Not connected (Phase 2)</strong>
-          </span>
+    <div className="stack" style={{ maxWidth: "820px" }}>
+      <div className="card panel" style={{ display: "grid", gap: "14px" }}>
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: "10px" }}>
+          <div>
+            <h2 style={{ margin: 0, display: "flex", alignItems: "center", gap: "8px" }}>
+              <FolderGit2 size={18} /> My Connections ({conns.length})
+            </h2>
+            <p className="help" style={{ margin: "4px 0 0" }}>
+              Pick your default CodebaseHQ or GitLab connection. Ticket pushes and MCP tools use your active default.
+            </p>
+          </div>
+          <a href="/admin" className="btn primary">
+            <Shield size={15} /> Add / Manage in Admin Portal <ArrowUpRight size={15} />
+          </a>
         </div>
-      </div>
 
-      <form className="card" style={{ padding: "20px", display: "grid", gap: "12px" }} onSubmit={saveCodebase}>
-        <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-          <KeyRound size={18} />
-          <h2 style={{ margin: 0 }}>My CodebaseHQ Connection</h2>
-        </div>
-        <p className="help" style={{ margin: 0 }}>
-          Enter your CodebaseHQ / GICL URL and your 40-character API key (from CodebaseHQ → Settings → My Profile).
-        </p>
-
-        <label className="label">
-          CodebaseHQ Account / GICL URL
-          <input
-            required
-            placeholder="e.g. https://gicl.codebasehq.com or gicl"
-            value={account}
-            onChange={(e) => setAccount(e.target.value)}
-          />
-        </label>
-
-        <label className="label">
-          CodebaseHQ Username
-          <input
-            required
-            placeholder="e.g. atri-rathore (or gicl/atri-rathore)"
-            value={username}
-            onChange={(e) => setUsername(e.target.value)}
-          />
-        </label>
-
-        <label className="label">
-          API Key {hasKey && <span className="pill">Saved (leave blank to keep)</span>}
-          <input
-            type="password"
-            required={!hasKey}
-            placeholder={hasKey ? "••••••••••••••••" : "40-character API key"}
-            value={apiKey}
-            onChange={(e) => setApiKey(e.target.value)}
-          />
-        </label>
-
-        <label className="label">
-          Project Permalink or Repo URL (optional — auto-detects first project if blank)
-          {projects.length > 0 ? (
-            <select value={project} onChange={(e) => setProject(e.target.value)}>
-              {projects.map((p) => (
-                <option key={p.permalink} value={p.permalink}>
-                  {p.name} ({p.permalink})
-                </option>
-              ))}
-            </select>
-          ) : (
-            <input
-              placeholder="e.g. unifieddt or https://gicl.codebasehq.com/unifieddt/server-usage.git"
-              value={project}
-              onChange={(e) => setProject(e.target.value)}
-            />
-          )}
-        </label>
-
-        {cbMsg && (
-          <p className="help" style={{ display: "flex", alignItems: "center", gap: "6px" }}>
-            <CheckCircle2 size={15} />
-            {cbMsg}
+        {msg && (
+          <p className="notice" style={{ margin: 0 }}>
+            <CheckCircle2 size={16} /> {msg}
           </p>
         )}
 
-        <div>
-          <button type="submit" className="btn primary" disabled={cbBusy}>
-            {cbBusy ? "Testing & Saving…" : "Test & Save Connection"}
-          </button>
-        </div>
-      </form>
-
-      {user.is_admin && (
-        <div className="card" style={{ padding: "20px", display: "grid", gap: "14px" }}>
-          <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-            <Shield size={18} />
-            <h2 style={{ margin: 0 }}>Admin: User Management</h2>
+        {conns.length === 0 ? (
+          <div style={{ padding: "16px", borderRadius: "10px", background: "var(--muted-bg, rgba(0,0,0,0.03))" }}>
+            <p className="help" style={{ margin: 0 }}>
+              No CodebaseHQ or GitLab connections are linked to your account yet. Open the{" "}
+              <a href="/admin">Admin Portal</a> to attach one.
+            </p>
           </div>
+        ) : (
+          <div style={{ display: "grid", gap: "10px" }}>
+            {conns.map((c) => (
+              <div
+                key={c.id}
+                style={{
+                  display: "flex",
+                  flexWrap: "wrap",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  gap: "12px",
+                  padding: "14px 16px",
+                  borderRadius: "10px",
+                  border: c.is_default
+                    ? "1.5px solid var(--ink, #111827)"
+                    : "1px solid var(--input-border, rgba(0,0,0,0.12))",
+                  background: c.is_default ? "var(--muted-bg, rgba(0,0,0,0.02))" : "var(--card)",
+                }}
+              >
+                <div style={{ display: "grid", gap: "4px" }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                    <strong>{c.name}</strong>
+                    <span className="pill">{c.provider === "codebase" ? "CodebaseHQ" : "GitLab"}</span>
+                    {Boolean(c.is_default) && <span className="pill">★ Active Default</span>}
+                  </div>
+                  <span className="help" style={{ margin: 0 }}>
+                    {c.account} · {c.username || "token"} · project: <code>{c.project || "auto"}</code>
+                  </span>
+                </div>
 
-          <form onSubmit={addUser} style={{ display: "flex", flexWrap: "wrap", gap: "8px", alignItems: "center" }}>
-            <input
-              required
-              placeholder="New username"
-              value={newUser}
-              onChange={(e) => setNewUser(e.target.value)}
-            />
-            <input
-              type="password"
-              required
-              minLength={8}
-              placeholder="Password (8+ chars)"
-              value={newPass}
-              onChange={(e) => setNewPass(e.target.value)}
-            />
-            <label style={{ display: "flex", alignItems: "center", gap: "6px", fontSize: "13px" }}>
-              <input type="checkbox" checked={newAdmin} onChange={(e) => setNewAdmin(e.target.checked)} />
-              Admin
-            </label>
-            <button type="submit" className="btn primary">
-              <UserPlus size={15} />
-              Add User
-            </button>
-          </form>
-          {adminMsg && <p className="help" style={{ margin: 0 }}>{adminMsg}</p>}
-
-          <table className="tickets">
-            <thead>
-              <tr>
-                <th>ID</th>
-                <th>Username</th>
-                <th>Role</th>
-                <th>Created</th>
-              </tr>
-            </thead>
-            <tbody>
-              {users.map((u) => (
-                <tr key={u.id}>
-                  <td className="mono">{u.id}</td>
-                  <td>{u.username}</td>
-                  <td>{u.is_admin ? "Admin" : "Member"}</td>
-                  <td>{u.created_at}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
+                {!c.is_default && (
+                  <button type="button" className="btn secondary" onClick={() => makeDefault(c.id)}>
+                    <Star size={14} /> Set as Default
+                  </button>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
     </div>
   );
 }

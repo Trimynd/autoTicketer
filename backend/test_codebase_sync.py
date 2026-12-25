@@ -43,11 +43,11 @@ def test_sync():
     store.approve(conn)
 
     client = FakeCodebaseClient()
-    dry = sync_approved(conn, client, project="unifieddt", dry_run=True)
+    dry = sync_approved(conn, client, project="demo-project", dry_run=True)
     assert len(dry) == 2 and len(client.created) == 0
     assert dry[0]["assignee_id"] == "99" and dry[0]["priority_id"] == "20"
 
-    res = sync_approved(conn, client, project="unifieddt", dry_run=False)
+    res = sync_approved(conn, client, project="demo-project", dry_run=False)
     assert res[0]["status"] == "created" and res[0]["codebase_ticket_id"] == 401
     assert res[1]["status"] == "failed" and "simulated API error" in res[1]["error"]
 

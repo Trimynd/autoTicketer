@@ -180,6 +180,7 @@ class CodebaseClient:
         description: str = "",
         assignee_id: Optional[str] = None,
         category_id: Optional[str] = None,
+        tags: str = "",
     ) -> dict:
         proj = normalize_project(project)
         parts = [
@@ -194,6 +195,8 @@ class CodebaseClient:
             parts.append(f"<assignee-id>{_escape_xml(str(assignee_id))}</assignee-id>")
         if category_id:
             parts.append(f"<category-id>{_escape_xml(str(category_id))}</category-id>")
+        if tags:
+            parts.append(f"<tags>{_escape_xml(tags)}</tags>")
         if description:
             parts.append(f"<description>{_escape_xml(description)}</description>")
 
@@ -207,8 +210,13 @@ class CodebaseClient:
         content: str = "",
         status_id: Optional[str] = None,
         priority_id: Optional[str] = None,
+        category_id: Optional[str] = None,
+        ticket_type: Optional[str] = None,
         assignee_id: Optional[str] = None,
+        summary: Optional[str] = None,
+        tags: Optional[str] = None,
         minutes: Optional[int] = None,
+        private: bool = False,
     ) -> dict:
         """Update, reopen, or close a ticket by posting a ticket note."""
         proj = normalize_project(project)
@@ -217,14 +225,24 @@ class CodebaseClient:
             changes.append(f"<status-id>{_escape_xml(str(status_id))}</status-id>")
         if priority_id:
             changes.append(f"<priority-id>{_escape_xml(str(priority_id))}</priority-id>")
+        if category_id:
+            changes.append(f"<category-id>{_escape_xml(str(category_id))}</category-id>")
+        if ticket_type:
+            changes.append(f"<ticket-type>{_escape_xml(str(ticket_type))}</ticket-type>")
         if assignee_id:
             changes.append(f"<assignee-id>{_escape_xml(str(assignee_id))}</assignee-id>")
+        if summary:
+            changes.append(f"<summary>{_escape_xml(summary)}</summary>")
+        if tags:
+            changes.append(f"<tags>{_escape_xml(tags)}</tags>")
         changes_xml = f"<changes>{''.join(changes)}</changes>" if changes else ""
         time_xml = f"<time-added>{int(minutes)}</time-added>" if minutes else ""
+        priv_xml = "<private type=\"boolean\">true</private>" if private else ""
         body = (
             "<ticket-note>"
             f"<content>{_escape_xml(content)}</content>"
             f"{time_xml}"
+            f"{priv_xml}"
             f"{changes_xml}"
             "</ticket-note>"
         )

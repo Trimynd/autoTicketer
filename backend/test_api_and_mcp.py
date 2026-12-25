@@ -10,7 +10,7 @@ from db import store
 
 class MockClient:
     def list_projects(self):
-        return [{"name": "Unified_DT", "permalink": "unifieddt", "status": "active"}]
+        return [{"name": "Demo Project", "permalink": "demo-project", "status": "active"}]
 
     def list_statuses(self, project):
         return [{"id": "1", "name": "New", "treat_as_closed": False}]
@@ -22,7 +22,7 @@ class MockClient:
         return [{"id": "20", "name": "R&D"}]
 
     def list_assignees(self, project):
-        return [{"id": "99", "username": "atri", "first_name": "Atri", "last_name": "R", "email": ""}]
+        return [{"id": "99", "username": "alex", "first_name": "Alex", "last_name": "D", "email": ""}]
 
     def list_tickets(self, project, query="", page=1):
         return [{"id": 348, "summary": "Sample ticket", "status": "New"}]
@@ -57,7 +57,7 @@ def test_server():
         spec = json.loads(body)
         assert st == 200 and spec["openapi"] == "3.0.3" and "/api/projects/{project}/working-hours" in spec["paths"]
 
-        st, body = _req(f"{base}/api/projects/unifieddt/working-hours")
+        st, body = _req(f"{base}/api/projects/demo-project/working-hours")
         assert st == 200 and json.loads(body)["total_hours"] == 2.0
 
         # MCP initialize + tools/list + tools/call
@@ -72,7 +72,7 @@ def test_server():
             "jsonrpc": "2.0",
             "id": 3,
             "method": "tools/call",
-            "params": {"name": "get_working_hours", "arguments": {"project": "unifieddt"}},
+            "params": {"name": "get_working_hours", "arguments": {"project": "demo-project"}},
         })
         result_text = json.loads(body)["result"]["content"][0]["text"]
         assert json.loads(result_text)["total_hours"] == 2.0
