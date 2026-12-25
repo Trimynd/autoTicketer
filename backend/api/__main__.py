@@ -158,11 +158,29 @@ def mcp_status(_body, _query, ctx):
     return 200, {"clients": [row(c) for c in clients], "setup": setup}
 
 
+def integrations(_body, _query, ctx):
+    """What is set up, for a status panel. Says whether each key is set, never the key."""
+    cb_ok = not sync.missing_settings()
+    gl_ok = bool(os.environ.get("GITLAB_TOKEN"))
+    ai_ok = bool(os.environ.get("GEMINI_API_KEY"))
+    live = store.mcp_clients(store.connect(), ctx["user"]["id"])  # apps running mcp_server.py for you right now
+    mcp_connected = bool(live)
+    mcp_servers = [c["name"] for c in live]
+
+    return 200, {
+        "codebase": {"connected": cb_ok, "detail": os.environ.get("CODEBASE_PROJECT", "") if cb_ok else "Not configured"},
+        "gitlab": {"connected": gl_ok, "detail": "Connected" if gl_ok else "Not connected (Phase 2)"},
+        "ai": {"connected": ai_ok, "detail": MODEL if ai_ok else "Missing GEMINI_API_KEY"},
+        "mcp": {"connected": mcp_connected, "detail": ", ".join(mcp_servers) if mcp_connected else "Not connected"},
+    }
+
+
 ROUTES = {
     ("POST", "/api/login"): login,
     ("POST", "/api/logout"): logout,
     ("GET", "/api/me"): me,
     ("GET", "/api/options"): options,
+    ("GET", "/api/integrations"): integrations,
     ("POST", "/api/drafts"): drafts,
     ("POST", "/api/tickets"): save,
     ("GET", "/api/tickets"): saved,

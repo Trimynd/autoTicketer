@@ -19,6 +19,13 @@ export type User = { username: string };
 export type SyncState = { every: number; missing: string[]; last_run: string | null; error: string | null };
 export type McpClient = { name: string; version: string | null; connected_at: string };
 export type McpStatus = { clients: McpClient[]; setup: { python: string; server: string; env: Record<string, string> } };
+export type IntegrationStatus = { connected: boolean; detail: string };
+export type Integrations = {
+  codebase: IntegrationStatus;
+  gitlab: IntegrationStatus;
+  ai: IntegrationStatus;
+  mcp: IntegrationStatus;
+};
 
 // Fired when the session is gone (expired, logged out elsewhere); App shows the login page.
 export const LOGGED_OUT = "autoticketer:logged-out";
@@ -47,6 +54,7 @@ export const api = {
   login: (username: string, password: string) => call<{ user: User }>("/api/login", { username, password }),
   logout: () => call<object>("/api/logout", {}),
   options: () => call<Options>("/api/options"),
+  integrations: () => call<Integrations>("/api/integrations"),
   draft: (message: string) => call<{ tickets: TicketFields[] }>("/api/drafts", { message }),
   approve: (tickets: TicketFields[], message: string) =>
     call<{ tickets: SavedTicket[] }>("/api/tickets", { tickets, message }),
