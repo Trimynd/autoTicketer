@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { CheckCircle2, CircleAlert, ListTodo, LogOut, PenLine, RefreshCw, WifiOff } from "lucide-react";
-import { api, LOGGED_OUT, type Options, type SavedTicket, type TicketFields, type User } from "./api";
+import { api, LOGGED_OUT, type McpStatus, type Options, type SavedTicket, type TicketFields, type User } from "./api";
 import { joinPoints, parsePoints } from "./template";
 import { Composer, DraftCard, DraftSkeleton } from "./Drafts";
 import Queue from "./Queue";
 import Login from "./Login";
+import McpButton from "./Mcp";
 
 export type Draft = {
   key: number;
@@ -75,13 +76,15 @@ function Workspace({ user, onLogout }: { user: User; onLogout: () => void }) {
   const [lit, setLit] = useState<Set<number>>(new Set());
   const [refreshing, setRefreshing] = useState(false);
   const [toast, setToast] = useState<Toast | null>(null);
+  const [mcp, setMcp] = useState<McpStatus | null>(null);
   const nextKey = useRef(0);
   const known = useRef<Map<number, string> | null>(null);
 
   const refresh = useCallback(async () => {
     setRefreshing(true);
     try {
-      const { tickets } = await api.saved();
+      const [{ tickets }, mcpStatus] = await Promise.all([api.saved(), api.mcp()]);
+      setMcp(mcpStatus);
       const before = known.current;
       if (before) {
         const changed = tickets.filter((t) => before.get(t.id) !== signature(t)).map((t) => t.id);
@@ -223,6 +226,7 @@ function Workspace({ user, onLogout }: { user: User; onLogout: () => void }) {
           </a>
         </nav>
         <div className="side-foot">
+          <McpButton status={mcp} />
           <span className={`conn ${online === false ? "down" : online ? "up" : ""}`}>
             <i aria-hidden="true" />
             {online === false ? "API offline" : online ? "API connected" : "Connecting…"}

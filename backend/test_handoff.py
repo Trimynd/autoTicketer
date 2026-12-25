@@ -68,7 +68,23 @@ def test_logins():
     assert store.login(conn, "asha", "pw-asha-123") is None and store.login(conn, "asha", "new-pw-1234")
 
 
+
+def test_mcp_presence():
+    conn = store.connect(":memory:")
+    a, b = store.add_user(conn, "asha", "x" * 8), store.add_user(conn, "ben", "x" * 8)
+    store.mcp_connect(conn, "c1", a, "claude-code", "2.1.0")
+    store.mcp_connect(conn, "c2", b, "antigravity")
+    assert [c["name"] for c in store.mcp_clients(conn, a)] == ["claude-code"]  # only your own apps
+    conn.execute("UPDATE mcp_clients SET last_seen = datetime('now', '-5 minutes') WHERE id = 'c1'")
+    assert store.mcp_clients(conn, a) == []  # stopped checking in: not shown
+    store.mcp_seen(conn, "c1")
+    assert len(store.mcp_clients(conn, a)) == 1
+    store.mcp_disconnect(conn, "c1")
+    assert store.mcp_clients(conn, a) == []
+
+
 if __name__ == "__main__":
     test_handoff()
     test_logins()
+    test_mcp_presence()
     print("ok")

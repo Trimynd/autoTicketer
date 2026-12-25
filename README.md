@@ -78,7 +78,7 @@ autoTicketer/
 │   ├── ai/             message → tickets (Gemini)             ✅
 │   ├── db/             SQLite queue + review commands          ✅
 │   └── git/
-│       ├── codebase/   approved rows → Codebase                in progress
+│       ├── codebase/   approved rows → Codebase                ✅
 │       └── gitlab/     approved rows → GitLab issues           in progress
 ├── frontend/           web app (React + Vite)                  ✅
 └── assets/             README images

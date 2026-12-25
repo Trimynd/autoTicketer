@@ -8,6 +8,7 @@
   POST /api/tickets          {"tickets": [...], "message": "..."} -> saved as 'approved' for you
   GET  /api/tickets[?status] your saved tickets, newest first
   POST /api/tickets/retry    {"ids": [1, 2]}                     -> your failed ones back to 'approved'
+  GET  /api/mcp              apps connected through mcp_server.py, and what to paste to connect one
 
 Everything but login/logout/me needs the session cookie. Add people with: python -m db adduser NAME
 Still listens on localhost only (plain HTTP, no rate limit on login).
@@ -15,6 +16,7 @@ Still listens on localhost only (plain HTTP, no rate limit on login).
 import json
 import os
 import sqlite3
+import sys
 from http.cookies import SimpleCookie
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
@@ -25,6 +27,7 @@ from db import store
 
 MAX_BODY = 1_000_000
 COOKIE = "session"
+MCP_SERVER = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "mcp_server.py")
 PUBLIC = {"/api/login", "/api/logout", "/api/me"}
 
 
@@ -101,6 +104,16 @@ def retry(body, _query, ctx):
     return 200, {"approved": store.approve(store.connect(), ids, user_id=ctx["user"]["id"])}
 
 
+def mcp_status(_body, _query, ctx):
+    clients = store.mcp_clients(store.connect(), ctx["user"]["id"])
+    setup = {  # forward slashes work in every client config on Windows too
+        "python": sys.executable.replace("\\", "/"),
+        "server": MCP_SERVER.replace("\\", "/"),
+        "username": ctx["user"]["username"],
+    }
+    return 200, {"clients": [row(c) for c in clients], "setup": setup}
+
+
 ROUTES = {
     ("POST", "/api/login"): login,
     ("POST", "/api/logout"): logout,
@@ -110,6 +123,7 @@ ROUTES = {
     ("POST", "/api/tickets"): save,
     ("GET", "/api/tickets"): saved,
     ("POST", "/api/tickets/retry"): retry,
+    ("GET", "/api/mcp"): mcp_status,
 }
 
 

@@ -41,6 +41,14 @@ CREATE TABLE IF NOT EXISTS sessions (
     user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     expires_at TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS mcp_clients (
+    id           TEXT PRIMARY KEY,
+    user_id      INTEGER REFERENCES users(id) ON DELETE CASCADE,
+    name         TEXT NOT NULL,
+    version      TEXT,
+    connected_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    last_seen    TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
 CREATE TABLE IF NOT EXISTS tickets (
     id                 INTEGER PRIMARY KEY,
     summary            TEXT NOT NULL CHECK (trim(summary) <> ''),
@@ -148,6 +156,39 @@ def session_user(conn, token):
 def logout(conn, token):
     with conn:
         conn.execute("DELETE FROM sessions WHERE token_hash = ?", (_token_hash(token),))
+
+
+# ---------- MCP connections (mcp_server.py writes, the web app reads) ----------
+
+MCP_FRESH_SECONDS = 45  # mcp_server.py checks in every 15 s; quieter than this means gone
+
+
+def mcp_connect(conn, client_id, user_id, name, version=None):
+    with conn:
+        conn.execute("DELETE FROM mcp_clients WHERE last_seen < datetime('now', '-1 day')")
+        conn.execute(
+            "INSERT OR REPLACE INTO mcp_clients (id, user_id, name, version) VALUES (?, ?, ?, ?)",
+            (client_id, user_id, name, version),
+        )
+
+
+def mcp_seen(conn, client_id):
+    with conn:
+        conn.execute("UPDATE mcp_clients SET last_seen = CURRENT_TIMESTAMP WHERE id = ?", (client_id,))
+
+
+def mcp_disconnect(conn, client_id):
+    with conn:
+        conn.execute("DELETE FROM mcp_clients WHERE id = ?", (client_id,))
+
+
+def mcp_clients(conn, user_id):
+    """Apps connected to mcp_server.py for this user right now, oldest first."""
+    return conn.execute(
+        "SELECT name, version, connected_at FROM mcp_clients"
+        " WHERE user_id = ? AND last_seen > datetime('now', ?) ORDER BY connected_at",
+        (user_id, f"-{MCP_FRESH_SECONDS} seconds"),
+    ).fetchall()
 
 
 # ---------- tickets ----------
