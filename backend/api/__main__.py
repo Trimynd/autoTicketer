@@ -155,11 +155,38 @@ def mcp_status(_body, _query, ctx):
     return 200, {"clients": [row(c) for c in clients], "setup": setup}
 
 
+def integrations(_body, _query, _ctx):
+    _ensure_codebase_env()
+    cb_ok = all(os.environ.get(k) for k in ("CODEBASE_ACCOUNT", "CODEBASE_USERNAME", "CODEBASE_API_KEY", "CODEBASE_PROJECT"))
+    gl_ok = bool(os.environ.get("GITLAB_TOKEN"))
+    ai_ok = bool(os.environ.get("GEMINI_API_KEY"))
+
+    mcp_connected = False
+    mcp_servers = []
+    mcp_cfg = Path.home() / ".gemini" / "config" / "mcp_config.json"
+    if mcp_cfg.exists():
+        try:
+            data = json.loads(mcp_cfg.read_text())
+            servers = data.get("mcpServers") or {}
+            mcp_servers = list(servers.keys())
+            mcp_connected = len(mcp_servers) > 0
+        except Exception:
+            pass
+
+    return 200, {
+        "codebase": {"connected": cb_ok, "detail": os.environ.get("CODEBASE_PROJECT", "") if cb_ok else "Not configured"},
+        "gitlab": {"connected": gl_ok, "detail": "Connected" if gl_ok else "Not connected (Phase 2)"},
+        "ai": {"connected": ai_ok, "detail": MODEL if ai_ok else "Missing GEMINI_API_KEY"},
+        "mcp": {"connected": mcp_connected, "detail": ", ".join(mcp_servers) if mcp_connected else "Not connected"},
+    }
+
+
 ROUTES = {
     ("POST", "/api/login"): login,
     ("POST", "/api/logout"): logout,
     ("GET", "/api/me"): me,
     ("GET", "/api/options"): options,
+    ("GET", "/api/integrations"): integrations,
     ("POST", "/api/drafts"): drafts,
     ("POST", "/api/tickets"): save,
     ("GET", "/api/tickets"): saved,
