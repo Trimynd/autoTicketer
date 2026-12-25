@@ -28,13 +28,13 @@ python -m git.codebase --dry-run     # what the sync would send to Codebase
 python -m git.codebase               # send approved tickets to Codebase now
 python -m git.codebase --every 60    # sync loop without the API
 python test_codebase_sync.py         # offline sync check
-claude mcp add autoticketer -e AUTOTICKETER_USER=prabal -- python D:/c_a/backend/mcp_server.py
+claude mcp add -e AUTOTICKETER_USER=prabal --scope user autoticketer -- python D:/c_a/backend/mcp_server.py  # -e first: PowerShell drops a bare --
 ```
 
 | Env var | Default | What |
 | :-- | :-- | :-- |
 | `GEMINI_API_KEY` | none | Key from [Google AI Studio](https://aistudio.google.com/apikey) |
-| `AUTOTICKETER_USER` | none | MCP server only: whose login approved tickets go under |
+| `AUTOTICKETER_USER` | none | MCP server only: whose login approved tickets go under. Use the same `TICKETS_DB` as the API |
 | `GEMINI_MODEL` | `gemini-3.1-flash-lite` | Model used by `ai/`. `gemma-4-26b-a4b-it` also works (free only, slower) |
 | `GEMINI_THINKING` | `minimal` | How much the model reasons first: `minimal` (fastest), `low`, `medium`, `high`. Empty = model default |
 | `TICKETS_DB` | `backend/tickets.db` | SQLite file path (the default works from any folder) |

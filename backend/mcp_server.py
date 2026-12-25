@@ -14,7 +14,8 @@ Tickets are saved under AUTOTICKETER_USER (a username from: python -m db users).
 While an app is connected it shows in the web app as "Connected to MCP (n)".
 
 Add to Claude Code (needs: pip install mcp):
-  claude mcp add autoticketer -e AUTOTICKETER_USER=<you> -- python D:/c_a/backend/mcp_server.py
+  claude mcp add -e AUTOTICKETER_USER=<you> --scope user autoticketer -- python D:/c_a/backend/mcp_server.py
+(-e before --scope: PowerShell drops a bare "--", and -e would then swallow the command.)
 """
 import atexit
 import os

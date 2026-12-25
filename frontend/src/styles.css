@@ -266,6 +266,7 @@ a {
 }
 .mcp-panel {
   display: grid;
+  grid-template-columns: minmax(0, 1fr); /* long paths wrap inside the code box instead of widening the dialog */
   gap: var(--space-lg);
   padding: var(--space-lg);
 }
@@ -301,6 +302,7 @@ a {
 }
 .mcp-section {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 12px;
 }
 .section-title {

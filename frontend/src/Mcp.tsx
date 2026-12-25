@@ -16,20 +16,18 @@ const appName = (raw: string) => APPS.find(([re]) => re.test(raw))?.[1] ?? raw;
 
 type Setup = { id: string; label: string; steps: string; code: string };
 
-function setups({ python, server, username }: McpStatus["setup"]): Setup[] {
+function setups({ python, server, env }: McpStatus["setup"]): Setup[] {
   const config = (key: string, extra: object = {}) =>
-    JSON.stringify(
-      { [key]: { autoticketer: { ...extra, command: python, args: [server], env: { AUTOTICKETER_USER: username } } } },
-      null,
-      2,
-    );
+    JSON.stringify({ [key]: { autoticketer: { ...extra, command: python, args: [server], env } } }, null, 2);
+  // -e first and --scope after it: PowerShell drops a bare "--", and -e would then swallow the command
+  const flags = Object.entries(env).map(([name, value]) => `-e "${name}=${value}"`);
   const shared = config("mcpServers");
   return [
     {
       id: "claude-code",
       label: "Claude Code",
       steps: "Run this once in a terminal. Then Claude Code has the tools in every folder.",
-      code: `claude mcp add --scope user autoticketer -e AUTOTICKETER_USER=${username} -- "${python}" "${server}"`,
+      code: `claude mcp add ${flags.join(" ")} --scope user autoticketer -- "${python}" "${server}"`,
     },
     {
       id: "claude-desktop",
@@ -153,7 +151,7 @@ function McpPanel({ status, onClose }: { status: McpStatus; onClose: () => void 
         <CodeBlock key={current.id} code={current.code} />
         <p className="muted small">
           If the file already has other servers, add <code>autoticketer</code> next to them. Tickets go to your login (
-          <strong>{status.setup.username}</strong>). It can draft, approve and track tickets, push them to Codebase, and read Codebase
+          <strong>{status.setup.env.AUTOTICKETER_USER}</strong>). It can draft, approve and track tickets, push them to Codebase, and read Codebase
           tickets, notes and working hours. Anything that changes Codebase asks you first.
         </p>
       </section>

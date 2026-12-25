@@ -1,0 +1,349 @@
+/* 3D login backdrop. Everything flows away from the viewer into the core at the vanishing point.
+   --vx/--vy place the vanishing point; --px/--py (-1..1) follow the pointer and ease via @property. */
+@property --px {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+@property --py {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+
+.warp {
+  --vx: 50%;
+  --vy: 18%;
+  --sky: 125 211 252;
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background: radial-gradient(circle at var(--vx) var(--vy), #0c2d52 0, #071426 35%, #03070f 75%);
+  perspective: 800px;
+  perspective-origin: var(--vx) var(--vy);
+  transition: --px 900ms var(--ease), --py 900ms var(--ease);
+}
+.warp::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at var(--vx) var(--vy), transparent 40%, rgb(0 0 0 / 0.55));
+}
+@media (min-width: 1024px) {
+  .warp {
+    --vx: 30%;
+    --vy: 48%;
+  }
+}
+
+.warp-cam,
+.warp-roll,
+.warp-core {
+  position: absolute;
+  transform-style: preserve-3d;
+}
+.warp-cam {
+  left: var(--vx);
+  top: var(--vy);
+  transform: rotateY(calc(var(--px) * -6deg)) rotateX(calc(var(--py) * 5deg));
+}
+.warp-roll {
+  animation: warp-sway 16s ease-in-out infinite;
+}
+@keyframes warp-sway {
+  0%,
+  100% {
+    transform: rotateZ(-4deg);
+  }
+  50% {
+    transform: rotateZ(4deg);
+  }
+}
+
+/* ---------- Conveyor floor ---------- */
+.warp-floor {
+  position: absolute;
+  width: 3200px;
+  height: 4000px;
+  margin: -2000px 0 0 -1600px;
+  background:
+    linear-gradient(90deg, rgb(var(--sky) / 0.28) 2px, transparent 2px) 0 0 / 120px 120px,
+    linear-gradient(rgb(var(--sky) / 0.28) 2px, transparent 2px) 0 0 / 120px 120px;
+  mask-image: linear-gradient(transparent, #000 35%, #000 80%, transparent);
+  transform: translateY(340px) translateZ(-1600px) rotateX(90deg) translateY(0);
+  animation: warp-floor 1.4s linear infinite;
+}
+@keyframes warp-floor {
+  to {
+    transform: translateY(340px) translateZ(-1600px) rotateX(90deg) translateY(-120px);
+  }
+}
+
+/* ---------- Walls of code streaming into the core ---------- */
+.warp-wall {
+  position: absolute;
+  display: grid;
+  align-content: space-between;
+  width: 4000px;
+  height: 720px;
+  margin: -360px 0 0 -2000px;
+  overflow: hidden;
+  font: 500 20px/1 var(--mono);
+  white-space: nowrap;
+  color: rgb(var(--sky) / 0.5);
+  mask-image: linear-gradient(var(--dir), transparent, #000 12%, #000 55%, transparent);
+}
+.warp-wall.left {
+  --dir: to right;
+  transform: translate3d(-620px, -80px, -1600px) rotateY(90deg);
+}
+.warp-wall.right {
+  --dir: to left;
+  transform: translate3d(620px, -80px, -1600px) rotateY(-90deg);
+}
+.warp-row {
+  width: max-content;
+  animation: warp-stream linear infinite;
+}
+.warp-row:nth-child(3n) {
+  color: rgb(253 230 138 / 0.45);
+}
+.warp-wall.right .warp-row {
+  animation-direction: reverse;
+}
+@keyframes warp-stream {
+  from {
+    transform: translateX(-50%);
+  }
+}
+
+/* ---------- The Codebase core ---------- */
+.warp-core {
+  transform: translateZ(-3000px);
+}
+.warp-glow,
+.warp-ring,
+.warp-glyph {
+  position: absolute;
+  translate: -50% -50%;
+}
+.warp-glow {
+  width: 3600px;
+  height: 3600px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgb(56 189 248 / 0.45), rgb(56 189 248 / 0.08) 40%, transparent 65%);
+  animation: warp-pulse 2.6s ease-in-out infinite;
+}
+.warp-ring {
+  width: 1400px;
+  height: 1400px;
+  border: 22px solid rgb(56 189 248 / 0.8);
+  border-radius: 50%;
+  box-shadow:
+    0 0 90px rgb(56 189 248 / 0.6),
+    inset 0 0 90px rgb(56 189 248 / 0.4);
+  animation: warp-ring-a 9s linear infinite;
+}
+.warp-ring:nth-child(3) {
+  width: 1050px;
+  height: 1050px;
+  border-color: rgb(251 191 36 / 0.85);
+  box-shadow:
+    0 0 90px rgb(251 191 36 / 0.5),
+    inset 0 0 90px rgb(251 191 36 / 0.3);
+  animation: warp-ring-b 6s linear infinite;
+}
+.warp-ring:nth-child(4) {
+  width: 1900px;
+  height: 1900px;
+  border: 14px dashed rgb(251 113 133 / 0.7);
+  box-shadow: none;
+  animation: warp-ring-c 14s linear infinite;
+}
+@keyframes warp-ring-a {
+  from {
+    transform: rotateX(68deg) rotateZ(0deg);
+  }
+  to {
+    transform: rotateX(68deg) rotateZ(360deg);
+  }
+}
+@keyframes warp-ring-b {
+  from {
+    transform: rotateY(64deg) rotateZ(360deg);
+  }
+  to {
+    transform: rotateY(64deg) rotateZ(0deg);
+  }
+}
+@keyframes warp-ring-c {
+  from {
+    transform: rotateX(-55deg) rotateY(25deg) rotateZ(0deg);
+  }
+  to {
+    transform: rotateX(-55deg) rotateY(25deg) rotateZ(360deg);
+  }
+}
+.warp-glyph {
+  font: 800 520px/1 "Inter Variable", Inter, system-ui, sans-serif;
+  letter-spacing: -0.06em;
+  color: #e0f2fe;
+  text-shadow:
+    0 0 60px #38bdf8,
+    0 0 160px #0ea5e9;
+  animation: warp-pulse 2.6s ease-in-out infinite;
+}
+@keyframes warp-pulse {
+  50% {
+    scale: 1.08;
+    opacity: 0.8;
+  }
+}
+
+/* ---------- Tickets spiralling in ---------- */
+.warp-tk {
+  --c: 125 211 252;
+  position: absolute;
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  width: 220px;
+  height: 112px;
+  margin: -56px 0 0 -110px;
+  padding: 14px 44px 14px 16px;
+  border-radius: 10px;
+  background:
+    linear-gradient(90deg, transparent calc(100% - 30px), rgb(15 23 42 / 0.12) 0) no-repeat,
+    rgb(var(--c));
+  /* side notches, like the brand ticket */
+  mask: radial-gradient(circle at 0 50%, transparent 9px, #000 10px) left / 51% 100% no-repeat,
+    radial-gradient(circle at 100% 50%, transparent 9px, #000 10px) right / 51% 100% no-repeat;
+  color: #0f172a;
+  backface-visibility: visible;
+  will-change: transform, opacity;
+  animation: warp-fly 18s linear infinite;
+}
+.warp-tk.k-bug {
+  --c: 253 164 175;
+}
+.warp-tk.k-task {
+  --c: 253 230 138;
+}
+.warp-id {
+  font: 600 12px/1 var(--mono);
+  opacity: 0.7;
+}
+.warp-sum {
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+.warp-chip {
+  justify-self: start;
+  padding: 2px 8px;
+  border-radius: 99px;
+  background: #0f172a;
+  color: rgb(var(--c));
+  font-size: 11px;
+  font-weight: 600;
+}
+@keyframes warp-fly {
+  from {
+    transform: rotateZ(var(--a)) translateY(var(--r)) translateZ(400px) rotateY(0deg);
+    opacity: 0;
+  }
+  6%,
+  78% {
+    opacity: 1;
+  }
+  to {
+    transform: rotateZ(calc(var(--a) + 200deg)) translateY(calc(var(--r) * 0.3)) translateZ(-3200px) rotateY(540deg);
+    opacity: 0;
+  }
+}
+
+/* ---------- Launch on login: 1400ms in all, FLY_MS in Login.tsx ---------- */
+.warp.go {
+  animation: warp-out 1400ms ease-in forwards;
+}
+.warp.go .warp-cam {
+  animation: warp-lunge 1400ms cubic-bezier(0.7, 0, 0.9, 0.6) forwards;
+}
+.warp.go .warp-glow,
+.warp.go .warp-glyph {
+  animation: warp-flare 1400ms ease-in forwards;
+}
+@keyframes warp-out {
+  0%,
+  68% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+@keyframes warp-lunge {
+  to {
+    translate: 0 0 900px;
+  }
+}
+@keyframes warp-flare {
+  0%,
+  55% {
+    scale: 1;
+  }
+  to {
+    scale: 3.5;
+    opacity: 1;
+  }
+}
+
+/* The login card lifts, then dives into the core. Login.tsx sets --dx/--dy so it lands on it. */
+.login-card.fly {
+  pointer-events: none;
+  animation: card-fly 1000ms forwards;
+}
+@keyframes card-fly {
+  0% {
+    transform: perspective(1000px) translate3d(0, 0, 0) rotateX(0deg) rotateY(0deg) rotateZ(0deg);
+    animation-timing-function: cubic-bezier(0.2, 0.8, 0.3, 1);
+  }
+  22% {
+    transform: perspective(1000px) translate3d(0, -12px, 120px) rotateX(10deg) rotateY(8deg) rotateZ(2deg);
+    animation-timing-function: cubic-bezier(0.6, 0, 0.9, 0.4);
+  }
+  90% {
+    opacity: 1;
+  }
+  100% {
+    transform: perspective(1000px) translate3d(var(--dx), var(--dy), -4000px) rotateX(20deg) rotateY(-60deg)
+      rotateZ(-200deg);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .warp *,
+  .warp {
+    animation: none !important;
+    transition: none !important;
+  }
+  .warp-tk {
+    opacity: 0.85;
+  }
+}
+
+/* ---------- Login page on top of the scene ---------- */
+.login-card {
+  position: relative;
+  z-index: 1;
+  box-shadow: 0 30px 80px rgb(0 0 0 / 0.5);
+}
+@media (min-width: 1024px) {
+  .login {
+    justify-items: end;
+    padding-inline: 8vw;
+  }
+}
