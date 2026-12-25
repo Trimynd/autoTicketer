@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 80" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img" aria-label="A roll of tickets">
+  <style>
+    .roll { animation: roll 20s linear infinite }
+    @keyframes roll { to { transform: translateX(-600px) } }
+    @media (prefers-reduced-motion: reduce) { .roll { animation: none } }
+  </style>
+  <g class="roll">
+    <g transform="translate(0)">
+      <path d="M12 8H188a10 10 0 0 0 10 10V62a10 10 0 0 0-10 10H12a10 10 0 0 0-10-10V18a10 10 0 0 0 10-10z" fill="#FFC145"/>
+      <path d="M34 20V60M166 20V60" stroke="#14161B" stroke-width="2.5" stroke-dasharray="1 7" stroke-linecap="round" opacity=".55"/>
+      <text x="100.0" y="46" text-anchor="middle" font-size="17" font-weight="700" fill="#14161B">autoTicketer</text>
+    </g>
+    <g transform="translate(200)">
+      <path d="M12 8H188a10 10 0 0 0 10 10V62a10 10 0 0 0-10 10H12a10 10 0 0 0-10-10V18a10 10 0 0 0 10-10z" fill="#FF8A65"/>
+      <path d="M34 20V60M166 20V60" stroke="#14161B" stroke-width="2.5" stroke-dasharray="1 7" stroke-linecap="round" opacity=".55"/>
+      <text x="100.0" y="46" text-anchor="middle" font-size="17" font-weight="700" fill="#14161B">autoTicketer</text>
+    </g>
+    <g transform="translate(400)">
+      <path d="M12 8H188a10 10 0 0 0 10 10V62a10 10 0 0 0-10 10H12a10 10 0 0 0-10-10V18a10 10 0 0 0 10-10z" fill="#6FDDB0"/>
+      <path d="M34 20V60M166 20V60" stroke="#14161B" stroke-width="2.5" stroke-dasharray="1 7" stroke-linecap="round" opacity=".55"/>
+      <text x="100.0" y="46" text-anchor="middle" font-size="17" font-weight="700" fill="#14161B">autoTicketer</text>
+    </g>
+    <g transform="translate(600)">
+      <path d="M12 8H188a10 10 0 0 0 10 10V62a10 10 0 0 0-10 10H12a10 10 0 0 0-10-10V18a10 10 0 0 0 10-10z" fill="#FFC145"/>
+      <path d="M34 20V60M166 20V60" stroke="#14161B" stroke-width="2.5" stroke-dasharray="1 7" stroke-linecap="round" opacity=".55"/>
+      <text x="100.0" y="46" text-anchor="middle" font-size="17" font-weight="700" fill="#14161B">autoTicketer</text>
+    </g>
+    <g transform="translate(800)">
+      <path d="M12 8H188a10 10 0 0 0 10 10V62a10 10 0 0 0-10 10H12a10 10 0 0 0-10-10V18a10 10 0 0 0 10-10z" fill="#FF8A65"/>
+      <path d="M34 20V60M166 20V60" stroke="#14161B" stroke-width="2.5" stroke-dasharray="1 7" stroke-linecap="round" opacity=".55"/>
+      <text x="100.0" y="46" text-anchor="middle" font-size="17" font-weight="700" fill="#14161B">autoTicketer</text>
+    </g>
+    <g transform="translate(1000)">
+      <path d="M12 8H188a10 10 0 0 0 10 10V62a10 10 0 0 0-10 10H12a10 10 0 0 0-10-10V18a10 10 0 0 0 10-10z" fill="#6FDDB0"/>
+      <path d="M34 20V60M166 20V60" stroke="#14161B" stroke-width="2.5" stroke-dasharray="1 7" stroke-linecap="round" opacity=".55"/>
+      <text x="100.0" y="46" text-anchor="middle" font-size="17" font-weight="700" fill="#14161B">autoTicketer</text>
+    </g>
+    <g transform="translate(1200)">
+      <path d="M12 8H188a10 10 0 0 0 10 10V62a10 10 0 0 0-10 10H12a10 10 0 0 0-10-10V18a10 10 0 0 0 10-10z" fill="#FFC145"/>
+      <path d="M34 20V60M166 20V60" stroke="#14161B" stroke-width="2.5" stroke-dasharray="1 7" stroke-linecap="round" opacity=".55"/>
+      <text x="100.0" y="46" text-anchor="middle" font-size="17" font-weight="700" fill="#14161B">autoTicketer</text>
+    </g>
+    <g transform="translate(1400)">
+      <path d="M12 8H188a10 10 0 0 0 10 10V62a10 10 0 0 0-10 10H12a10 10 0 0 0-10-10V18a10 10 0 0 0 10-10z" fill="#FF8A65"/>
+      <path d="M34 20V60M166 20V60" stroke="#14161B" stroke-width="2.5" stroke-dasharray="1 7" stroke-linecap="round" opacity=".55"/>
+      <text x="100.0" y="46" text-anchor="middle" font-size="17" font-weight="700" fill="#14161B">autoTicketer</text>
+    </g>
+    <g transform="translate(1600)">
+      <path d="M12 8H188a10 10 0 0 0 10 10V62a10 10 0 0 0-10 10H12a10 10 0 0 0-10-10V18a10 10 0 0 0 10-10z" fill="#6FDDB0"/>
+      <path d="M34 20V60M166 20V60" stroke="#14161B" stroke-width="2.5" stroke-dasharray="1 7" stroke-linecap="round" opacity=".55"/>
+      <text x="100.0" y="46" text-anchor="middle" font-size="17" font-weight="700" fill="#14161B">autoTicketer</text>
+    </g>
+    <g transform="translate(1800)">
+      <path d="M12 8H188a10 10 0 0 0 10 10V62a10 10 0 0 0-10 10H12a10 10 0 0 0-10-10V18a10 10 0 0 0 10-10z" fill="#FFC145"/>
+      <path d="M34 20V60M166 20V60" stroke="#14161B" stroke-width="2.5" stroke-dasharray="1 7" stroke-linecap="round" opacity=".55"/>
+      <text x="100.0" y="46" text-anchor="middle" font-size="17" font-weight="700" fill="#14161B">autoTicketer</text>
+    </g>
+  </g>
+</svg>

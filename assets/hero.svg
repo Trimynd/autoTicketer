@@ -1,0 +1,112 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 480" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img" aria-labelledby="t d">
+  <title id="t">autoTicketer: tickets that write themselves</title>
+  <desc id="d">Messy chat messages drop into a machine, which prints each one as a clean, stamped ticket.</desc>
+  <style>
+    /* 21s loop: three tickets, 7s each */
+    .bubble { animation: drop 21s both infinite; transform-box: fill-box; transform-origin: 50% 100% }
+    .ticket { animation: print 21s both infinite; transform-box: fill-box; transform-origin: 50% 50% }
+    .stamp  { animation: stamp 21s both infinite; transform-box: fill-box; transform-origin: 50% 50% }
+    .machine{ animation: rattle 7s infinite }
+    .led    { animation: led 7s steps(1) infinite }
+    .gear   { animation: spin 7s infinite; transform-box: fill-box; transform-origin: 50% 50% }
+    @keyframes drop {
+      0% { transform: scale(0); opacity: 1; animation-timing-function: cubic-bezier(.2,.9,.3,1) }
+      1.6%, 7.6% { transform: none; opacity: 1; animation-timing-function: cubic-bezier(.6,0,.9,.4) }
+      9.5% { transform: translateY(100px) scale(.8); opacity: 1 }
+      9.6%, 100% { transform: translateY(100px) scale(.8); opacity: 0 }
+    }
+    @keyframes print {
+      0%, 10.5% { transform: translateY(-200px); opacity: 1; animation-timing-function: steps(12) }
+      18.1%, 30.5% { transform: none; opacity: 1; animation-timing-function: cubic-bezier(.6,0,.9,.5) }
+      33.3% { transform: translate(34px,310px) rotate(11deg); opacity: 1 }
+      33.4%, 100% { transform: translateY(-200px); opacity: 0 }
+    }
+    @keyframes stamp {
+      0%, 20% { transform: scale(2.6); opacity: 0; animation-timing-function: cubic-bezier(.5,0,1,.6) }
+      21%, 100% { transform: none; opacity: 1 }
+    }
+    @keyframes rattle {
+      0%, 27%, 30%, 54.4%, 100% { transform: none }
+      28.5% { transform: translateY(5px) }
+      33%, 39%, 45%, 51% { transform: translate(1.5px,-1px) }
+      36%, 42%, 48%, 53% { transform: translate(-1.5px,1px) }
+    }
+    @keyframes led { 0%, 55% { fill: #6FDDB0 } 28% { fill: #FFC145 } }
+    @keyframes spin { 0%, 28% { transform: none } 55%, 100% { transform: rotate(360deg) } }
+    @media (prefers-reduced-motion: reduce) {
+      * { animation: none !important }
+      .t1, .t2, .b1, .b2 { display: none }
+    }
+  </style>
+  <defs>
+    <pattern id="dots" width="32" height="32" patternUnits="userSpaceOnUse"><circle cx="16" cy="16" r="1.4" fill="#262A33"/></pattern>
+    <clipPath id="card"><rect width="1280" height="480" rx="24"/></clipPath>
+    <clipPath id="slot"><rect x="640" y="206" width="640" height="274"/></clipPath>
+  </defs>
+  <g clip-path="url(#card)">
+    <rect width="1280" height="480" fill="#14161B"/>
+    <rect width="1280" height="480" fill="url(#dots)"/>
+    <text x="72" y="248" font-size="92" font-weight="800" letter-spacing="-3" fill="#F4F1EA"><tspan fill="#FFC145">auto</tspan><tspan dx="-4">Ticketer</tspan></text>
+    <text x="77" y="300" font-size="30" fill="#B4B8C2">Tickets that write themselves.</text>
+
+    <g class="bubble b0" style="animation-delay:0s">
+      <path d="M828 30h264a20 20 0 0 1 20 20v12a20 20 0 0 1-20 20H870l-18 16v-16h-24a20 20 0 0 1-20-20V50a20 20 0 0 1 20-20z" fill="#2B303A"/>
+      <text x="960" y="63" text-anchor="middle" font-size="20" fill="#F4F1EA">login is broken AGAIN!!</text>
+    </g>
+    <g class="bubble b1" style="animation-delay:7s">
+      <path d="M828 30h264a20 20 0 0 1 20 20v12a20 20 0 0 1-20 20H870l-18 16v-16h-24a20 20 0 0 1-20-20V50a20 20 0 0 1 20-20z" fill="#2B303A"/>
+      <text x="960" y="63" text-anchor="middle" font-size="20" fill="#F4F1EA">can we get dark mode pls</text>
+    </g>
+    <g class="bubble b2" style="animation-delay:14s">
+      <path d="M828 30h264a20 20 0 0 1 20 20v12a20 20 0 0 1-20 20H870l-18 16v-16h-24a20 20 0 0 1-20-20V50a20 20 0 0 1 20-20z" fill="#2B303A"/>
+      <text x="960" y="63" text-anchor="middle" font-size="20" fill="#F4F1EA">export gives me 0 rows??</text>
+    </g>
+    <g class="machine">
+      <path d="M770 122l22-20h336l22 20z" fill="#3A404C"/>
+      <rect x="740" y="118" width="440" height="100" rx="18" fill="#4A5160"/>
+      <rect x="740" y="118" width="440" height="12" rx="6" fill="#5D6576"/>
+      <circle class="led" cx="776" cy="160" r="8" fill="#6FDDB0"/>
+      <g fill="#343A45"><rect x="800" y="153" width="90" height="5" rx="2.5"/><rect x="800" y="163" width="60" height="5" rx="2.5"/></g>
+      <g class="gear"><circle cx="1138" cy="160" r="15" fill="none" stroke="#343A45" stroke-width="10" stroke-dasharray="7.85 3.93"/><circle cx="1138" cy="160" r="11" fill="none" stroke="#343A45" stroke-width="5"/></g>
+      <rect x="764" y="196" width="392" height="12" rx="6" fill="#0B0C0F"/>
+    </g>
+    <g clip-path="url(#slot)">
+    <g class="ticket t0" style="animation-delay:0s">
+      <path d="M800 206H1044a12 12 0 0 0 24 0H1128a12 12 0 0 1 12 12V382a12 12 0 0 1-12 12H1068a12 12 0 0 0-24 0H792a12 12 0 0 1-12-12V218a12 12 0 0 1 12-12z" fill="#FFC145"/>
+      <path d="M1056 226V376" stroke="#14161B" stroke-width="2.5" stroke-dasharray="2 8" stroke-linecap="round" opacity=".55"/>
+      <g fill="#14161B"><rect x="1078" y="236" width="40" height="3"/><rect x="1078" y="242" width="40" height="2"/><rect x="1078" y="247" width="40" height="5"/><rect x="1078" y="255" width="40" height="2"/><rect x="1078" y="260" width="40" height="3"/><rect x="1078" y="266" width="40" height="6"/><rect x="1078" y="275" width="40" height="2"/><rect x="1078" y="280" width="40" height="4"/><rect x="1078" y="287" width="40" height="2"/><rect x="1078" y="292" width="40" height="5"/><rect x="1078" y="300" width="40" height="3"/><rect x="1078" y="306" width="40" height="2"/><rect x="1078" y="311" width="40" height="6"/><rect x="1078" y="320" width="40" height="2"/><rect x="1078" y="325" width="40" height="4"/><rect x="1078" y="332" width="40" height="3"/><rect x="1078" y="338" width="40" height="2"/><rect x="1078" y="343" width="40" height="5"/><rect x="1078" y="351" width="40" height="3"/><rect x="1078" y="357" width="40" height="4"/></g>
+      <text x="816" y="250" font-family="ui-monospace,SFMono-Regular,Consolas,Menlo,monospace" font-size="16" fill="#14161B">TKT-0041</text>
+      <text x="816" y="291" font-size="22" font-weight="700" fill="#14161B">Login fails on submit</text>
+      <rect x="816" y="318" width="51" height="28" rx="14" fill="#14161B"/><text x="841.5" y="337" text-anchor="middle" font-size="15" font-weight="600" fill="#FFC145">bug</text><rect x="875" y="318" width="78" height="28" rx="14" fill="#14161B"/><text x="914.0" y="337" text-anchor="middle" font-size="15" font-weight="600" fill="#FFC145">urgent</text>
+      <g transform="rotate(-10 1004 354)"><g class="stamp" style="animation-delay:0s">
+        <rect x="964" y="336" width="80" height="36" rx="6" fill="none" stroke="#14161B" stroke-width="3.5"/>
+        <text x="1004" y="361" text-anchor="middle" font-size="20" font-weight="800" letter-spacing="2" fill="#14161B">OPEN</text>
+      </g></g>
+    </g>
+    <g class="ticket t1" style="animation-delay:7s">
+      <path d="M800 206H1044a12 12 0 0 0 24 0H1128a12 12 0 0 1 12 12V382a12 12 0 0 1-12 12H1068a12 12 0 0 0-24 0H792a12 12 0 0 1-12-12V218a12 12 0 0 1 12-12z" fill="#FF8A65"/>
+      <path d="M1056 226V376" stroke="#14161B" stroke-width="2.5" stroke-dasharray="2 8" stroke-linecap="round" opacity=".55"/>
+      <g fill="#14161B"><rect x="1078" y="236" width="40" height="3"/><rect x="1078" y="242" width="40" height="2"/><rect x="1078" y="247" width="40" height="5"/><rect x="1078" y="255" width="40" height="2"/><rect x="1078" y="260" width="40" height="3"/><rect x="1078" y="266" width="40" height="6"/><rect x="1078" y="275" width="40" height="2"/><rect x="1078" y="280" width="40" height="4"/><rect x="1078" y="287" width="40" height="2"/><rect x="1078" y="292" width="40" height="5"/><rect x="1078" y="300" width="40" height="3"/><rect x="1078" y="306" width="40" height="2"/><rect x="1078" y="311" width="40" height="6"/><rect x="1078" y="320" width="40" height="2"/><rect x="1078" y="325" width="40" height="4"/><rect x="1078" y="332" width="40" height="3"/><rect x="1078" y="338" width="40" height="2"/><rect x="1078" y="343" width="40" height="5"/><rect x="1078" y="351" width="40" height="3"/><rect x="1078" y="357" width="40" height="4"/></g>
+      <text x="816" y="250" font-family="ui-monospace,SFMono-Regular,Consolas,Menlo,monospace" font-size="16" fill="#14161B">TKT-0042</text>
+      <text x="816" y="291" font-size="22" font-weight="700" fill="#14161B">Add a dark theme</text>
+      <rect x="816" y="318" width="87" height="28" rx="14" fill="#14161B"/><text x="859.5" y="337" text-anchor="middle" font-size="15" font-weight="600" fill="#FF8A65">feature</text><rect x="911" y="318" width="42" height="28" rx="14" fill="#14161B"/><text x="932.0" y="337" text-anchor="middle" font-size="15" font-weight="600" fill="#FF8A65">ui</text>
+      <g transform="rotate(-10 1004 354)"><g class="stamp" style="animation-delay:7s">
+        <rect x="964" y="336" width="80" height="36" rx="6" fill="none" stroke="#14161B" stroke-width="3.5"/>
+        <text x="1004" y="361" text-anchor="middle" font-size="20" font-weight="800" letter-spacing="2" fill="#14161B">OPEN</text>
+      </g></g>
+    </g>
+    <g class="ticket t2" style="animation-delay:14s">
+      <path d="M800 206H1044a12 12 0 0 0 24 0H1128a12 12 0 0 1 12 12V382a12 12 0 0 1-12 12H1068a12 12 0 0 0-24 0H792a12 12 0 0 1-12-12V218a12 12 0 0 1 12-12z" fill="#6FDDB0"/>
+      <path d="M1056 226V376" stroke="#14161B" stroke-width="2.5" stroke-dasharray="2 8" stroke-linecap="round" opacity=".55"/>
+      <g fill="#14161B"><rect x="1078" y="236" width="40" height="3"/><rect x="1078" y="242" width="40" height="2"/><rect x="1078" y="247" width="40" height="5"/><rect x="1078" y="255" width="40" height="2"/><rect x="1078" y="260" width="40" height="3"/><rect x="1078" y="266" width="40" height="6"/><rect x="1078" y="275" width="40" height="2"/><rect x="1078" y="280" width="40" height="4"/><rect x="1078" y="287" width="40" height="2"/><rect x="1078" y="292" width="40" height="5"/><rect x="1078" y="300" width="40" height="3"/><rect x="1078" y="306" width="40" height="2"/><rect x="1078" y="311" width="40" height="6"/><rect x="1078" y="320" width="40" height="2"/><rect x="1078" y="325" width="40" height="4"/><rect x="1078" y="332" width="40" height="3"/><rect x="1078" y="338" width="40" height="2"/><rect x="1078" y="343" width="40" height="5"/><rect x="1078" y="351" width="40" height="3"/><rect x="1078" y="357" width="40" height="4"/></g>
+      <text x="816" y="250" font-family="ui-monospace,SFMono-Regular,Consolas,Menlo,monospace" font-size="16" fill="#14161B">TKT-0043</text>
+      <text x="816" y="291" font-size="22" font-weight="700" fill="#14161B">CSV export is empty</text>
+      <rect x="816" y="318" width="51" height="28" rx="14" fill="#14161B"/><text x="841.5" y="337" text-anchor="middle" font-size="15" font-weight="600" fill="#6FDDB0">bug</text><rect x="875" y="318" width="60" height="28" rx="14" fill="#14161B"/><text x="905.0" y="337" text-anchor="middle" font-size="15" font-weight="600" fill="#6FDDB0">data</text>
+      <g transform="rotate(-10 1004 354)"><g class="stamp" style="animation-delay:14s">
+        <rect x="964" y="336" width="80" height="36" rx="6" fill="none" stroke="#14161B" stroke-width="3.5"/>
+        <text x="1004" y="361" text-anchor="middle" font-size="20" font-weight="800" letter-spacing="2" fill="#14161B">OPEN</text>
+      </g></g>
+    </g>
+    </g>
+  </g>
+</svg>

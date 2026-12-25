@@ -1,25 +1,50 @@
 <div align="center">
 
-# 🎫 autoTicketer
+<img src="assets/hero.svg" alt="autoTicketer: messy messages go into a machine and come out as clean, stamped tickets" width="100%">
 
-**Tickets that write themselves.**
+<br>
 
-![Status](https://img.shields.io/badge/status-early_development-f59e0b?style=for-the-badge)
-![PRs](https://img.shields.io/badge/PRs-welcome-22c55e?style=for-the-badge)
+<a href="#-what-it-is"><img src="https://img.shields.io/badge/status-early_development-FFC145?style=for-the-badge&labelColor=14161B" alt="Status: early development"></a>
+<a href="#-contributing"><img src="https://img.shields.io/badge/PRs-welcome-6FDDB0?style=for-the-badge&labelColor=14161B" alt="PRs welcome"></a>
+<a href="https://github.com/Trimynd/autoTicketer/issues"><img src="https://img.shields.io/badge/ideas-open_an_issue-FF8A65?style=for-the-badge&labelColor=14161B" alt="Ideas: open an issue"></a>
 
-[About](#-about) · [Getting started](#-getting-started) · [Contributing](#-contributing)
+<h3>
+  <a href="#-what-it-is">What it is</a>
+  <span> · </span>
+  <a href="#-getting-started">Getting started</a>
+  <span> · </span>
+  <a href="#-contributing">Contributing</a>
+</h3>
 
 </div>
 
----
+<br>
 
-## ✨ About
+## 🎫 What it is
 
-autoTicketer aims to take the manual work out of creating tickets.
+Someone types *"login is broken AGAIN!!"* into a chat. Someone else has to turn that into a ticket with a title, labels and a status. **autoTicketer** aims to do that turn for you.
+
+<table>
+  <tr>
+    <th width="50%">What comes in</th>
+    <th width="50%">What comes out</th>
+  </tr>
+  <tr>
+    <td><code>login is broken AGAIN!!</code></td>
+    <td><b>Login fails on submit</b><br><code>bug</code> <code>urgent</code> · <i>open</i></td>
+  </tr>
+  <tr>
+    <td><code>can we get dark mode pls</code></td>
+    <td><b>Add a dark theme</b><br><code>feature</code> <code>ui</code> · <i>open</i></td>
+  </tr>
+  <tr>
+    <td><code>export gives me 0 rows??</code></td>
+    <td><b>CSV export is empty</b><br><code>bug</code> <code>data</code> · <i>open</i></td>
+  </tr>
+</table>
 
 > [!NOTE]
-> The project is just getting started. There is no code to run yet, and this
-> page will grow as features land.
+> The project is just getting started. There is no code to run yet. This page grows as features land.
 
 ## 🚀 Getting started
 
@@ -28,19 +53,25 @@ git clone https://github.com/Trimynd/autoTicketer.git
 cd autoTicketer
 ```
 
-Setup and usage instructions will be added with the first working version.
+Setup and usage steps arrive with the first working version.
 
 ## 🤝 Contributing
 
-1. Create a branch from `main`: `git switch -c your-branch`
-2. Commit your changes: `git commit -m "Describe your change"`
-3. Push it: `git push -u origin your-branch`
-4. Open a pull request into `main`
+| Step | Command |
+| :--: | :------ |
+| **1** · Branch off `main` | `git switch -c your-branch` |
+| **2** · Commit your change | `git commit -m "Describe your change"` |
+| **3** · Push it | `git push -u origin your-branch` |
+| **4** · Open a pull request | into `main` on GitHub |
 
 Found a bug or have an idea? [Open an issue](https://github.com/Trimynd/autoTicketer/issues).
 
----
+<br>
 
 <div align="center">
+
+<img src="assets/roll.svg" alt="" width="100%">
+
 <sub>Built by <a href="https://github.com/Trimynd">Trimynd</a></sub>
+
 </div>
