@@ -73,7 +73,7 @@ message ─▶ ai/ ─▶ tickets.db ─▶ you approve ─▶ git/ ─▶ Codeb
 ```
 autoTicketer/
 ├── backend/            Python, see backend/README.md
-│   ├── ai/             message → tickets (Gemma)              ✅
+│   ├── ai/             message → tickets (Gemini)             ✅
 │   ├── db/             SQLite queue + review commands          ✅
 │   └── git/
 │       ├── codebase/   approved rows → Codebase                in progress

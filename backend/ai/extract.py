@@ -1,30 +1,31 @@
-"""Messy text -> clean ticket dicts, using Gemma through the Gemini API.
+"""Messy text -> clean ticket dicts, using a model on the Gemini API.
 
-Gemma on the Gemini API takes no system instruction and no JSON mode, so the
-instructions go in the prompt and the reply is checked here before it reaches db/.
+Instructions go in the prompt and the reply is checked here before it reaches db/,
+so any GEMINI_MODEL works, including Gemma (no system instruction, no JSON mode).
 """
 import json
 import os
 import time
 import urllib.error
 import urllib.request
+from pathlib import Path
 
 from db.store import PRIORITIES, TYPES
 
-MODEL = os.environ.get("GEMINI_MODEL", "gemma-4-26b-a4b-it")
+MODEL = os.environ.get("GEMINI_MODEL", "gemini-3.1-flash-lite")
+# minimal = fastest (~1s Flash Lite, ~4s Gemma 4). Empty = model's default.
+THINKING = os.environ.get("GEMINI_THINKING", "minimal")
 URL = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
 
-PROMPT = """You turn messages from a software team into tickets for an issue tracker.
+INTENT_DIR = Path(__file__).with_name("intent")
 
-Rules:
-- One ticket per separate problem or request. If nothing is actionable, return [].
-- summary: a short, specific title under 80 characters, like "Login fails on Safari after submit".
-- description: what is wrong or wanted, keeping every detail from the message (steps, errors, pages, versions). Do not invent details.
-- type: one of {types}. bug = something broken, enhancement = new or changed behaviour, task = chore.
-- priority: one of {priorities}. Use normal unless the message says how urgent it is.
-- assignee: the person's name only if the message assigns someone, otherwise "".
+# The rules live in intent/*.md so they can be edited without touching code.
+# The output format stays here because parse_tickets() depends on it.
+FORMAT = """Allowed values:
+- type: {types}
+- priority: {priorities}
 
-Reply with only a JSON array, no other text:
+Reply with only a JSON array, no other text. Use [] if nothing is actionable.
 [{{"summary": "...", "description": "...", "type": "...", "priority": "...", "assignee": "..."}}]
 
 Message:
@@ -33,13 +34,29 @@ Message:
 </message>"""
 
 
+def load_rules():
+    """Every .md file in intent/, in name order, joined together."""
+    files = sorted(INTENT_DIR.glob("*.md"))
+    if not files:
+        raise RuntimeError(f"No rules found: add a .md file to {INTENT_DIR}")
+    return "\n\n".join(f.read_text(encoding="utf-8").strip() for f in files)
+
+
+def build_prompt(text):
+    return load_rules() + "\n\n" + FORMAT.format(
+        types=", ".join(TYPES), priorities=", ".join(PRIORITIES), text=text)
+
+
 def ask_model(prompt):
     key = os.environ.get("GEMINI_API_KEY")
     if not key:
         raise RuntimeError("Set GEMINI_API_KEY first.")
+    payload = {"contents": [{"parts": [{"text": prompt}]}]}
+    if THINKING:
+        payload["generationConfig"] = {"thinkingConfig": {"thinkingLevel": THINKING}}
     req = urllib.request.Request(
         URL.format(model=MODEL),
-        data=json.dumps({"contents": [{"parts": [{"text": prompt}]}]}).encode(),
+        data=json.dumps(payload).encode(),
         headers={"Content-Type": "application/json", "x-goog-api-key": key},
     )
     for attempt in range(4):  # Gemini often answers 503/429 for a few seconds under load
@@ -54,7 +71,7 @@ def ask_model(prompt):
             raise RuntimeError(f"Gemini API {e.code}: {e.read().decode(errors='replace')[:300]}") from e
     try:
         parts = body["candidates"][0]["content"]["parts"]
-        return "".join(p.get("text", "") for p in parts if not p.get("thought"))  # skip Gemma 4's reasoning
+        return "".join(p.get("text", "") for p in parts if not p.get("thought"))  # skip reasoning parts
     except (KeyError, IndexError) as e:
         raise RuntimeError(f"Gemini returned no text: {json.dumps(body)[:300]}") from e
 
@@ -99,5 +116,5 @@ def parse_tickets(reply):
 
 
 def extract_tickets(text, ask=ask_model):
-    prompt = PROMPT.format(types=", ".join(TYPES), priorities=", ".join(PRIORITIES), text=text)
+    prompt = build_prompt(text)
     return parse_tickets(ask(prompt))
