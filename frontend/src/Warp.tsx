@@ -73,8 +73,15 @@ function Wall({ side }: { side: "left" | "right" }) {
   );
 }
 
-/** Decorative 3D backdrop: tickets spiral down a tunnel of code into a glowing Codebase core. */
-export default function Warp() {
+/** Where the core is on screen, for things that fly into it. */
+export function corePoint() {
+  const r = document.querySelector(".warp-glyph")?.getBoundingClientRect();
+  return r && { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+}
+
+/** Decorative 3D backdrop: tickets spiral down a tunnel of code into a glowing Codebase core.
+ *  go: the camera surges into the core and the scene fades out (warp.css times it). */
+export default function Warp({ go = false }: { go?: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -88,7 +95,7 @@ export default function Warp() {
   }, []);
 
   return (
-    <div className="warp" ref={ref} aria-hidden="true">
+    <div className={go ? "warp go" : "warp"} ref={ref} aria-hidden="true">
       <div className="warp-cam">
         <div className="warp-roll">
           <div className="warp-floor" />
