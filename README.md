@@ -44,7 +44,7 @@ Someone types *"login is broken AGAIN!!"* into a chat. Someone else has to turn 
 </table>
 
 > [!NOTE]
-> The project is just getting started. There is no code to run yet. This page grows as features land.
+> Early days: messages already become tickets in a local queue. Sending them to Codebase is next.
 
 ## 🚀 Getting started
 
@@ -53,7 +53,32 @@ git clone https://github.com/Trimynd/autoTicketer.git
 cd autoTicketer
 ```
 
-Setup and usage steps arrive with the first working version.
+Needs Python 3.10+ and nothing else to install. Get a key at [Google AI Studio](https://aistudio.google.com/apikey).
+
+```bash
+export GEMINI_API_KEY=...            # PowerShell: $env:GEMINI_API_KEY="..."
+python -m ai "login is broken AGAIN!! rahul can you look, urgent"
+python -m db list                    # review what the AI made
+python -m db approve all             # or: python -m db approve 3 5
+python test_handoff.py               # check without calling the API
+```
+
+`GEMINI_MODEL` switches the model (default `gemma-3-4b-it`). `TICKETS_DB` moves the database file (default `tickets.db`).
+
+### 🗂️ How it fits together
+
+```
+message ─▶ ai/ ─▶ tickets.db ─▶ you approve ─▶ git/ ─▶ Codebase / GitLab
+```
+
+| Folder | Job | Status |
+| :-- | :-- | :-- |
+| `ai/` | Turns a message into tickets with Gemma, checks the reply, writes `pending` rows | ✅ |
+| `db/` | The SQLite queue and the review commands. Allowed `type`, `priority` and `status` values live in `db/store.py` only | ✅ |
+| `git/codebase/` | Sends `approved` rows to Codebase, writes back `created` + ticket number or `failed` + error. Rules in [`git/README.md`](git/README.md) | in progress |
+| `git/gitlab/` | Same, for GitLab issues | in progress |
+
+Folders talk only through the `tickets` table in `db/store.py`, so each one can be worked on separately. Change that table only together.
 
 ## 🤝 Contributing
 
