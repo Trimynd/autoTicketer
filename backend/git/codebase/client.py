@@ -7,6 +7,8 @@ import urllib.request
 import xml.etree.ElementTree as ET
 from typing import Optional
 
+from env import redact
+
 
 def normalize_account(account: str) -> str:
     raw = account.strip()
@@ -62,7 +64,7 @@ class CodebaseClient:
                 return ET.fromstring(raw) if raw.strip() else ET.Element("empty")
         except urllib.error.HTTPError as e:
             body = e.read().decode("utf-8", errors="replace")
-            raise RuntimeError(f"Codebase API {method} {path} failed ({e.code}): {body}") from e
+            raise RuntimeError(redact(f"Codebase API {method} {path} failed ({e.code}): {body}")) from e
 
     @staticmethod
     def _text(el: ET.Element, tag: str, default: str = "") -> str:

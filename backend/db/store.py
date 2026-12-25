@@ -49,6 +49,10 @@ CREATE TABLE IF NOT EXISTS mcp_clients (
     connected_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
     last_seen    TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
+CREATE TABLE IF NOT EXISTS locks (
+    name  TEXT PRIMARY KEY,
+    until TEXT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS tickets (
     id                 INTEGER PRIMARY KEY,
     summary            TEXT NOT NULL CHECK (trim(summary) <> ''),
@@ -189,6 +193,23 @@ def mcp_clients(conn, user_id):
         " WHERE user_id = ? AND last_seen > datetime('now', ?) ORDER BY connected_at",
         (user_id, f"-{MCP_FRESH_SECONDS} seconds"),
     ).fetchall()
+
+
+# ---------- locks (one Codebase sync at a time, across processes) ----------
+
+def try_lock(conn, name, seconds):
+    """Take the named lock for `seconds`. False if someone else holds it. Expires by itself after a crash."""
+    with conn:
+        conn.execute("INSERT OR IGNORE INTO locks (name, until) VALUES (?, datetime('now', '-1 second'))", (name,))
+        return conn.execute(
+            "UPDATE locks SET until = datetime('now', ?) WHERE name = ? AND until <= datetime('now')",
+            (f"+{seconds} seconds", name),
+        ).rowcount == 1
+
+
+def unlock(conn, name):
+    with conn:
+        conn.execute("UPDATE locks SET until = datetime('now', '-1 second') WHERE name = ?", (name,))
 
 
 # ---------- tickets ----------

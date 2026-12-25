@@ -83,8 +83,31 @@ def test_mcp_presence():
     assert store.mcp_clients(conn, a) == []
 
 
+
+def test_security():
+    import os
+
+    import env
+    from api.__main__ import Limit
+
+    tries = Limit(2, 60)
+    assert tries.take("asha") and tries.take("asha") and not tries.take("asha")  # third try refused
+    assert tries.take("ben")  # per key
+    tries.clear("asha")
+    assert tries.take("asha")  # a good login resets it
+
+    os.environ["TEST_API_KEY"] = 'sk-"fake\\secret-123'
+    try:
+        reply = json.dumps({"error": "Gemini API 400: bad key " + os.environ["TEST_API_KEY"]})
+        assert "fake" not in env.redact(reply) and "[hidden]" in env.redact(reply)  # also inside JSON
+        assert env.redact("ticket 12345678") == "ticket 12345678"  # only secret-named variables
+    finally:
+        del os.environ["TEST_API_KEY"]
+
+
 if __name__ == "__main__":
     test_handoff()
     test_logins()
     test_mcp_presence()
+    test_security()
     print("ok")

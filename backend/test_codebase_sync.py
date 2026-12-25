@@ -1,7 +1,10 @@
 """Offline test for db -> git/codebase hand-off (no live API calls). Run: python test_codebase_sync.py"""
 
+import threading
+
 from db import store
-from git.codebase.sync import sync_approved
+from git.codebase import sync
+from git.codebase.sync import SyncBusy, sync_approved, sync_forever
 
 
 class FakeCodebaseClient:
@@ -54,6 +57,47 @@ def test_sync():
     assert len(failed_rows) == 1 and failed_rows[0]["id"] == ids[1]
 
 
+
+def test_one_sync_at_a_time():
+    conn = store.connect(":memory:")
+    store.add_tickets(conn, [{"summary": "A", "type": "task"}], status="approved")
+    assert store.try_lock(conn, sync.LOCK, 60)  # another sync is sending right now
+    try:
+        sync_approved(conn, FakeCodebaseClient(), "p")
+        raise AssertionError("ran while another sync held the lock")
+    except SyncBusy:
+        pass
+    store.unlock(conn, sync.LOCK)
+    assert sync_approved(conn, FakeCodebaseClient(), "p")[0]["status"] == "created"
+    assert store.try_lock(conn, sync.LOCK, 60)  # the run let go of the lock
+    assert not store.try_lock(conn, sync.LOCK, 60)
+    conn.execute("UPDATE locks SET until = datetime('now', '-1 minute')")  # holder crashed
+    assert store.try_lock(conn, sync.LOCK, 60)  # expired lock is taken over
+
+
+def test_sync_forever():
+    conn = store.connect(":memory:")
+    store.add_tickets(conn, [{"summary": "A", "type": "task"}], status="approved")
+    client, runs, stop = FakeCodebaseClient(), [], threading.Event()
+
+    def on_run(result):
+        runs.append(result)
+        if len(runs) == 2:
+            stop.set()
+
+    sync_forever(0.01, on_run, make_client=lambda: (client, "p"), connect=lambda: conn, stop=stop)
+    assert runs[0][0]["status"] == "created" and runs[1] == [] and len(client.created) == 1  # sent once
+
+    def bad_settings():
+        raise ValueError("Set CODEBASE_API_KEY in backend/.env.")
+
+    errors, stop = [], threading.Event()
+    sync_forever(0.01, lambda r: (errors.append(r), stop.set()), make_client=bad_settings, connect=lambda: conn, stop=stop)
+    assert isinstance(errors[0], ValueError)  # reported, loop not crashed
+
+
 if __name__ == "__main__":
     test_sync()
+    test_one_sync_at_a_time()
+    test_sync_forever()
     print("ok")

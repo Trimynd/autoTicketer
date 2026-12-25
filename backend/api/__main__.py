@@ -11,21 +11,29 @@
   GET  /api/mcp              apps connected through mcp_server.py, and what to paste to connect one
 
 Everything but login/logout/me needs the session cookie. Add people with: python -m db adduser NAME
-Still listens on localhost only (plain HTTP, no rate limit on login).
+Also sends approved tickets to Codebase every CODEBASE_SYNC_SECONDS (60) when CODEBASE_* are set.
+
+The browser never sees a key: Gemini and Codebase are only called from here, with keys from backend/.env,
+and every reply goes through env.redact. Listens on localhost only; put a reverse proxy with HTTPS in
+front to share it (see backend/README.md).
 """
 import json
 import os
 import sqlite3
 import sys
+import threading
+import time
 from http.cookies import SimpleCookie
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
-import env  # noqa: F401  loads backend/.env
+import env  # loads backend/.env
 from ai.extract import MODEL, extract_tickets
 from db import store
+from git.codebase import sync
 
 MAX_BODY = 1_000_000
+MAX_MESSAGE = 20_000  # characters sent to the AI in one draft
 COOKIE = "session"
 MCP_SERVER = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "mcp_server.py")
 PUBLIC = {"/api/login", "/api/logout", "/api/me"}
@@ -33,6 +41,31 @@ PUBLIC = {"/api/login", "/api/logout", "/api/me"}
 
 class BadRequest(Exception):
     pass
+
+
+class Limit:
+    """At most `count` hits per `seconds` for each key."""
+    # ponytail: in memory and per process, a restart forgets it; move to SQLite if the API ever runs as several processes
+
+    def __init__(self, count, seconds):
+        self.count, self.seconds, self.hits, self.lock = count, seconds, {}, threading.Lock()
+
+    def take(self, key):
+        """Count one hit; False (and not counted) once the key has used up its hits."""
+        with self.lock:
+            now = time.monotonic()
+            recent = [t for t in self.hits.pop(key, []) if now - t < self.seconds]
+            ok = len(recent) < self.count
+            self.hits[key] = recent + [now] if ok else recent
+            return ok
+
+    def clear(self, key):
+        with self.lock:
+            self.hits.pop(key, None)
+
+
+LOGINS = Limit(10, 15 * 60)  # tries per username: stops password guessing
+DRAFTS = Limit(10, 60)  # AI drafts per person: guards the Gemini key's quota and bill
 
 
 def row(r):
@@ -44,10 +77,14 @@ def cookie(token, max_age):
 
 
 def login(body, _query, _ctx):
+    name = str(body.get("username", ""))
+    if not LOGINS.take(name.strip().lower()):
+        return 429, {"error": "Too many tries for this username. Wait 15 minutes, then try again."}
     conn = store.connect()
-    token = store.login(conn, str(body.get("username", "")), str(body.get("password", "")))
+    token = store.login(conn, name, str(body.get("password", "")))
     if not token:
         return 401, {"error": "Wrong username or password."}
+    LOGINS.clear(name.strip().lower())
     user = store.session_user(conn, token)
     return 200, {"user": {"username": user["username"]}}, cookie(token, store.SESSION_DAYS * 86400)
 
@@ -67,10 +104,14 @@ def options(_body, _query, _ctx):
     return 200, {"types": store.TYPES, "priorities": store.PRIORITIES, "statuses": store.STATUSES, "model": MODEL}
 
 
-def drafts(body, _query, _ctx):
+def drafts(body, _query, ctx):
     message = str(body.get("message", "")).strip()
     if not message:
         raise BadRequest("Write a message first.")
+    if len(message) > MAX_MESSAGE:
+        raise BadRequest(f"That message is too long. Keep it under {MAX_MESSAGE:,} characters.")
+    if not DRAFTS.take(ctx["user"]["id"]):
+        return 429, {"error": f"That's {DRAFTS.count} drafts this minute. Wait a moment and try again."}
     try:
         return 200, {"tickets": extract_tickets(message)}
     except (RuntimeError, ValueError) as e:
@@ -94,7 +135,7 @@ def save(body, _query, ctx):
 def saved(_body, query, ctx):
     status = query.get("status", [None])[0]
     rows = store.list_tickets(store.connect(), status, user_id=ctx["user"]["id"])
-    return 200, {"tickets": [row(r) for r in reversed(rows)]}
+    return 200, {"tickets": [row(r) for r in reversed(rows)], "sync": SYNC}
 
 
 def retry(body, _query, ctx):
@@ -128,11 +169,17 @@ ROUTES = {
 
 
 class Handler(BaseHTTPRequestHandler):
+    server_version, sys_version = "autoTicketer", ""  # don't advertise the Python version
+    timeout = 30  # a client that stops sending can't hold a thread forever
+
     def handle_route(self, method):
         url = urlparse(self.path)
         route = ROUTES.get((method, url.path))
         if not route:
             return self.reply(404, {"error": f"No route {method} {url.path}"})
+        if method == "POST" and self.headers.get_content_type() != "application/json":
+            # a form on another site can't send JSON, so this (with SameSite=Strict) blocks forged requests
+            return self.reply(415, {"error": "Send JSON (Content-Type: application/json)."})
         try:
             jar = SimpleCookie(self.headers.get("Cookie") or "")
             token = jar[COOKIE].value if COOKIE in jar else None
@@ -142,7 +189,7 @@ class Handler(BaseHTTPRequestHandler):
             body = {}
             if method == "POST":
                 length = int(self.headers.get("Content-Length") or 0)
-                if length > MAX_BODY:
+                if not 0 <= length <= MAX_BODY:
                     raise BadRequest("Request too large.")
                 body = json.loads(self.rfile.read(length) or b"{}")
                 if not isinstance(body, dict):
@@ -161,18 +208,49 @@ class Handler(BaseHTTPRequestHandler):
         self.handle_route("POST")
 
     def reply(self, code, payload, set_cookie=None):
-        data = json.dumps(payload).encode()
+        data = env.redact(json.dumps(payload)).encode()  # last line of defence: no secret leaves in a reply
         self.send_response(code)
         self.send_header("Content-Type", "application/json")
         self.send_header("Content-Length", str(len(data)))
         self.send_header("Cache-Control", "no-store")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'")
+        self.send_header("Referrer-Policy", "no-referrer")
         if set_cookie:
+            if self.headers.get("X-Forwarded-Proto") == "https":  # behind an HTTPS proxy: cookie never goes over plain HTTP
+                set_cookie += "; Secure"
             self.send_header("Set-Cookie", set_cookie)
         self.end_headers()
         self.wfile.write(data)
 
 
+# ---------- automatic Codebase sync ----------
+
+SYNC = {"every": 0, "missing": [], "last_run": None, "error": None}  # what the Queue page shows
+
+
+def on_sync(result):
+    SYNC["last_run"] = time.strftime("%Y-%m-%d %H:%M:%S", time.gmtime())  # UTC, like SQLite's timestamps
+    SYNC["error"] = str(result) if isinstance(result, Exception) else None
+    if isinstance(result, Exception):
+        print(f"Codebase sync failed: {result}", file=sys.stderr)
+    elif result:
+        done = sum(r["status"] == "created" for r in result)
+        print(f"Codebase sync: {done} created, {len(result) - done} failed")
+
+
+def start_sync():
+    every = float(os.environ.get("CODEBASE_SYNC_SECONDS", "60"))
+    SYNC["missing"] = sync.missing_settings()
+    if every <= 0 or SYNC["missing"]:
+        return "off" if every <= 0 else f"off until {', '.join(SYNC['missing'])} are set in backend/.env"
+    SYNC["every"] = every
+    threading.Thread(target=sync.sync_forever, args=(every, on_sync), daemon=True).start()
+    return f"every {every:g} s"
+
+
 if __name__ == "__main__":
     port = int(os.environ.get("API_PORT", "8000"))
     print(f"autoTicketer API on http://127.0.0.1:{port}")
+    print(f"Codebase sync: {start_sync()}")
     ThreadingHTTPServer(("127.0.0.1", port), Handler).serve_forever()

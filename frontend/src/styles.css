@@ -529,6 +529,36 @@ a {
   max-width: 62ch;
 }
 
+.page-head p.sync {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.sync i {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  translate: 0 -1px;
+}
+.sync.on i {
+  background: #16a34a;
+}
+.sync.off i {
+  background: #94a3b8;
+}
+.sync.failing {
+  color: #991b1b;
+}
+.sync.failing i {
+  background: var(--danger);
+}
+.sync.failing span {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
 .banner {
   display: flex;
   align-items: center;
