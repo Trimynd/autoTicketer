@@ -64,6 +64,8 @@ python -m db approve all             # or: python -m db approve 3 5
 python test_handoff.py               # check without calling the API
 ```
 
+The web app: run `python -m api` in `backend/`, then `npm install && npm run dev` in `frontend/`, and open http://localhost:5173. Details in [`frontend/README.md`](frontend/README.md).
+
 ### 🗂️ How it fits together
 
 ```
@@ -78,7 +80,7 @@ autoTicketer/
 │   └── git/
 │       ├── codebase/   approved rows → Codebase                in progress
 │       └── gitlab/     approved rows → GitLab issues           in progress
-├── frontend/           web app, not started
+├── frontend/           web app (React + Vite)                  ✅
 └── assets/             README images
 ```
 

@@ -21,6 +21,7 @@ Rows to send are `store.list_tickets(conn, "approved")`. Each row has:
 | `type` | `bug`, `enhancement`, `task` |
 | `priority` | `critical`, `high`, `normal`, `low` |
 | `assignee` | A name as typed in the message, or `NULL` (map it to a tracker user) |
+| `user_id` | Who approved it (`users.id`), or `NULL` for rows made with the CLI |
 
 ## What you write back
 
