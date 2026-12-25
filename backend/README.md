@@ -24,7 +24,7 @@ python test_handoff.py               # offline check, no API call
 | Env var | Default | What |
 | :-- | :-- | :-- |
 | `GEMINI_API_KEY` | none | Key from [Google AI Studio](https://aistudio.google.com/apikey) |
-| `GEMINI_MODEL` | `gemma-3-4b-it` | Model used by `ai/` |
+| `GEMINI_MODEL` | `gemma-4-26b-a4b-it` | Model used by `ai/` |
 | `TICKETS_DB` | `tickets.db` | SQLite file path |
 
 Hand-off rules for the tracker side: [`git/README.md`](git/README.md).

@@ -5,6 +5,7 @@
 """
 import sys
 
+import env  # noqa: F401  loads backend/.env before anything reads os.environ
 from ai.extract import extract_tickets
 from db import store
 

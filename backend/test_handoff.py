@@ -5,13 +5,14 @@ import sqlite3
 from ai.extract import extract_tickets
 from db import store
 
-# A messy reply like a small model gives: fenced, chatty, one bad value, one empty ticket.
-FAKE_REPLY = "Sure! Here you go:\n```json\n" + json.dumps([
+# A messy reply like a small model gives: chatter with a stray [] and brackets,
+# fenced JSON, one bad value, one empty ticket, trailing text with a ']'.
+FAKE_REPLY = "If nothing is actionable I'd return [], but [see below]:\n```json\n" + json.dumps([
     {"summary": "Login fails on Safari", "description": "Submit does nothing", "type": "Bug",
      "priority": "URGENT!!", "assignee": "rahul"},
     {"summary": "Add dark mode", "description": "", "type": "feature", "priority": "low", "assignee": ""},
     {"summary": "  ", "type": "bug"},
-]) + "\n```"
+]) + "\n```\nLet me know if you need more] tickets."
 
 
 def test_handoff():

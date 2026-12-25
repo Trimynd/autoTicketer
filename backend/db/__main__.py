@@ -5,6 +5,7 @@
 """
 import sys
 
+import env  # noqa: F401  loads backend/.env (TICKETS_DB)
 from db import store
 
 args = sys.argv[1:]

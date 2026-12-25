@@ -5,13 +5,13 @@ instructions go in the prompt and the reply is checked here before it reaches db
 """
 import json
 import os
-import re
+import time
 import urllib.error
 import urllib.request
 
 from db.store import PRIORITIES, TYPES
 
-MODEL = os.environ.get("GEMINI_MODEL", "gemma-3-4b-it")
+MODEL = os.environ.get("GEMINI_MODEL", "gemma-4-26b-a4b-it")
 URL = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
 
 PROMPT = """You turn messages from a software team into tickets for an issue tracker.
@@ -42,13 +42,19 @@ def ask_model(prompt):
         data=json.dumps({"contents": [{"parts": [{"text": prompt}]}]}).encode(),
         headers={"Content-Type": "application/json", "x-goog-api-key": key},
     )
+    for attempt in range(4):  # Gemini often answers 503/429 for a few seconds under load
+        try:
+            with urllib.request.urlopen(req, timeout=60) as resp:
+                body = json.load(resp)
+            break
+        except urllib.error.HTTPError as e:
+            if e.code in (429, 500, 503) and attempt < 3:
+                time.sleep(2 ** (attempt + 1))  # 2s, 4s, 8s
+                continue
+            raise RuntimeError(f"Gemini API {e.code}: {e.read().decode(errors='replace')[:300]}") from e
     try:
-        with urllib.request.urlopen(req, timeout=60) as resp:
-            body = json.load(resp)
-    except urllib.error.HTTPError as e:
-        raise RuntimeError(f"Gemini API {e.code}: {e.read().decode(errors='replace')[:300]}") from e
-    try:
-        return "".join(p.get("text", "") for p in body["candidates"][0]["content"]["parts"])
+        parts = body["candidates"][0]["content"]["parts"]
+        return "".join(p.get("text", "") for p in parts if not p.get("thought"))  # skip Gemma 4's reasoning
     except (KeyError, IndexError) as e:
         raise RuntimeError(f"Gemini returned no text: {json.dumps(body)[:300]}") from e
 
@@ -59,11 +65,24 @@ def parse_tickets(reply):
     Small models wrap JSON in ``` fences or add chatter, and sometimes invent
     values, so anything outside the allowed lists falls back to a safe default.
     """
-    match = re.search(r"\[.*\]", reply, re.DOTALL)
-    if not match:
+    decoder, items, saw_empty = json.JSONDecoder(), None, False
+    for i, ch in enumerate(reply):  # first '[' that decodes to a list of objects
+        if ch != "[":
+            continue
+        try:
+            value, _ = decoder.raw_decode(reply, i)
+        except json.JSONDecodeError:
+            continue
+        if isinstance(value, list) and value and all(isinstance(v, dict) for v in value):
+            items = value
+            break
+        saw_empty = saw_empty or value == []
+    if items is None:
+        if saw_empty:
+            return []  # model said nothing is actionable
         raise ValueError(f"No JSON array in model reply: {reply[:300]}")
     tickets = []
-    for t in json.loads(match.group(0)):
+    for t in items:
         summary = str(t.get("summary", "")).strip() if isinstance(t, dict) else ""
         if not summary:
             continue
