@@ -1,10 +1,21 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { CheckCircle2, CircleAlert, ListTodo, LogOut, PenLine, RefreshCw, WifiOff } from "lucide-react";
-import { api, LOGGED_OUT, type Options, type SavedTicket, type TicketFields, type User } from "./api";
+import {
+  api,
+  LOGGED_OUT,
+  type McpStatus,
+  type Options,
+  type SavedTicket,
+  type SyncState,
+  type TicketFields,
+  type User,
+} from "./api";
 import { joinPoints, parsePoints } from "./template";
 import { Composer, DraftCard, DraftSkeleton } from "./Drafts";
 import Queue from "./Queue";
 import Login from "./Login";
+import McpButton from "./Mcp";
+import { ago } from "./labels";
 
 export type Draft = {
   key: number;
@@ -62,6 +73,49 @@ export default function App() {
   );
 }
 
+function SyncLine({ sync }: { sync: SyncState | null }) {
+  if (!sync) return <p>Approved tickets wait here until they are sent to Codebase.</p>;
+  if (!sync.every) {
+    return (
+      <p className="sync off">
+        <i aria-hidden="true" />
+        <span>
+          Automatic Codebase sync is off.{" "}
+          {sync.missing.length ? (
+            <>
+              Add <code>{sync.missing.join(", ")}</code> to <code>backend/.env</code> and restart the API.
+            </>
+          ) : (
+            <>
+              It is turned off with <code>CODEBASE_SYNC_SECONDS=0</code>.
+            </>
+          )}
+        </span>
+      </p>
+    );
+  }
+  const when = sync.last_run ? ago(sync.last_run) : "starting";
+  if (sync.error) {
+    return (
+      <p className="sync failing" title={sync.error}>
+        <i aria-hidden="true" />
+        <span>
+          Codebase sync failed ({when}): {sync.error}
+        </span>
+      </p>
+    );
+  }
+  const every = sync.every === 60 ? "every minute" : `every ${sync.every} s`;
+  return (
+    <p className="sync on">
+      <i aria-hidden="true" />
+      <span>
+        Approved tickets go to Codebase automatically {every}. Last check: {when}.
+      </span>
+    </p>
+  );
+}
+
 function Workspace({ user, onLogout }: { user: User; onLogout: () => void }) {
   const [view, setView] = useState<View>(viewFromHash);
   const [options, setOptions] = useState<Options | null>(null);
@@ -75,13 +129,17 @@ function Workspace({ user, onLogout }: { user: User; onLogout: () => void }) {
   const [lit, setLit] = useState<Set<number>>(new Set());
   const [refreshing, setRefreshing] = useState(false);
   const [toast, setToast] = useState<Toast | null>(null);
+  const [mcp, setMcp] = useState<McpStatus | null>(null);
+  const [sync, setSync] = useState<SyncState | null>(null);
   const nextKey = useRef(0);
   const known = useRef<Map<number, string> | null>(null);
 
   const refresh = useCallback(async () => {
     setRefreshing(true);
     try {
-      const { tickets } = await api.saved();
+      const [{ tickets, sync: syncState }, mcpStatus] = await Promise.all([api.saved(), api.mcp()]);
+      setMcp(mcpStatus);
+      setSync(syncState);
       const before = known.current;
       if (before) {
         const changed = tickets.filter((t) => before.get(t.id) !== signature(t)).map((t) => t.id);
@@ -223,6 +281,7 @@ function Workspace({ user, onLogout }: { user: User; onLogout: () => void }) {
           </a>
         </nav>
         <div className="side-foot">
+          <McpButton status={mcp} />
           <span className={`conn ${online === false ? "down" : online ? "up" : ""}`}>
             <i aria-hidden="true" />
             {online === false ? "API offline" : online ? "API connected" : "Connecting…"}
@@ -318,7 +377,7 @@ function Workspace({ user, onLogout }: { user: User; onLogout: () => void }) {
             <header className="page-head">
               <div>
                 <h1>Queue</h1>
-                <p>Approved tickets wait here until the sync sends them to Codebase.</p>
+                <SyncLine sync={sync} />
               </div>
               <button type="button" className="btn secondary" onClick={refresh}>
                 <RefreshCw size={16} aria-hidden="true" className={refreshing ? "spin" : undefined} />

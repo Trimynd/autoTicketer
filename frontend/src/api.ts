@@ -16,6 +16,9 @@ export type SavedTicket = TicketFields & {
 
 export type Options = { types: string[]; priorities: string[]; statuses: string[]; model: string };
 export type User = { username: string };
+export type SyncState = { every: number; missing: string[]; last_run: string | null; error: string | null };
+export type McpClient = { name: string; version: string | null; connected_at: string };
+export type McpStatus = { clients: McpClient[]; setup: { python: string; server: string; username: string } };
 
 // Fired when the session is gone (expired, logged out elsewhere); App shows the login page.
 export const LOGGED_OUT = "autoticketer:logged-out";
@@ -47,6 +50,7 @@ export const api = {
   draft: (message: string) => call<{ tickets: TicketFields[] }>("/api/drafts", { message }),
   approve: (tickets: TicketFields[], message: string) =>
     call<{ tickets: SavedTicket[] }>("/api/tickets", { tickets, message }),
-  saved: () => call<{ tickets: SavedTicket[] }>("/api/tickets"),
+  saved: () => call<{ tickets: SavedTicket[]; sync: SyncState }>("/api/tickets"),
+  mcp: () => call<McpStatus>("/api/mcp"),
   retry: (ids: number[]) => call<{ approved: number }>("/api/tickets/retry", { ids }),
 };

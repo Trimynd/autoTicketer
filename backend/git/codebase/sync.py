@@ -1,7 +1,31 @@
 """Sync approved tickets from SQLite queue to CodebaseHQ."""
 
+import os
+import threading
 from typing import Optional
+
 from db import store
+from git.codebase.client import CodebaseClient
+
+NEEDED = ("CODEBASE_ACCOUNT", "CODEBASE_USERNAME", "CODEBASE_API_KEY", "CODEBASE_PROJECT")
+LOCK = "codebase-sync"
+LOCK_SECONDS = 600  # ponytail: a sync longer than 10 min could overlap the next one; renew per ticket if queues get that big
+
+
+class SyncBusy(RuntimeError):
+    """Another sync is sending tickets right now."""
+
+
+def missing_settings() -> list[str]:
+    return [k for k in NEEDED if not os.environ.get(k)]
+
+
+def client_from_env() -> tuple[CodebaseClient, str]:
+    """(client, project) from CODEBASE_* (backend/.env). Raises ValueError naming what is missing."""
+    if missing := missing_settings():
+        raise ValueError(f"Set {', '.join(missing)} in backend/.env.")
+    client = CodebaseClient(os.environ["CODEBASE_ACCOUNT"], os.environ["CODEBASE_USERNAME"], os.environ["CODEBASE_API_KEY"])
+    return client, os.environ["CODEBASE_PROJECT"]
 
 
 def _pick_priority_id(priorities: list[dict], priority_name: str) -> Optional[str]:
@@ -46,7 +70,40 @@ def _match_assignee_id(assignees: list[dict], name: Optional[str]) -> Optional[s
 
 
 def sync_approved(conn, client, project: str, dry_run: bool = False) -> list[dict]:
-    """Push all 'approved' tickets to CodebaseHQ and update status in SQLite."""
+    """Push all 'approved' tickets to CodebaseHQ and update status in SQLite.
+
+    One sync at a time (the every-minute one, the CLI, Claude's push_to_codebase), so no
+    ticket is created twice. Raises SyncBusy if another sync holds the lock."""
+    if not store.list_tickets(conn, "approved"):
+        return []  # nothing to do: no lock, no network
+    if dry_run:
+        return _sync(conn, client, project, dry_run=True)
+    if not store.try_lock(conn, LOCK, LOCK_SECONDS):
+        raise SyncBusy("Another Codebase sync is running. Try again in a minute.")
+    try:
+        return _sync(conn, client, project)  # re-reads 'approved' now that it holds the lock
+    finally:
+        store.unlock(conn, LOCK)
+
+
+def sync_forever(every: float, on_run, make_client=client_from_env, connect=store.connect, stop=None) -> None:
+    """Sync every `every` seconds until `stop` (a threading.Event) is set.
+    on_run(results) after each run, on_run(exception) when one fails; a busy lock just waits for the next turn."""
+    stop = stop or threading.Event()
+    conn = connect()  # this thread's own connection
+    while True:
+        try:
+            client, project = make_client()
+            on_run(sync_approved(conn, client, project))
+        except SyncBusy:
+            pass
+        except Exception as e:  # network, auth, bad settings: report and try again next turn
+            on_run(e)
+        if stop.wait(every):
+            return
+
+
+def _sync(conn, client, project: str, dry_run: bool = False) -> list[dict]:
     rows = store.list_tickets(conn, "approved")
     if not rows:
         return []

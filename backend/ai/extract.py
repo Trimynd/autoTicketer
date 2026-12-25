@@ -11,6 +11,7 @@ import urllib.request
 from pathlib import Path
 
 from db.store import PRIORITIES, TYPES
+from env import redact
 
 MODEL = os.environ.get("GEMINI_MODEL", "gemini-3.1-flash-lite")
 # minimal = fastest (~1s Flash Lite, ~4s Gemma 4). Empty = model's default.
@@ -68,7 +69,7 @@ def ask_model(prompt):
             if e.code in (429, 500, 503) and attempt < 3:
                 time.sleep(2 ** (attempt + 1))  # 2s, 4s, 8s
                 continue
-            raise RuntimeError(f"Gemini API {e.code}: {e.read().decode(errors='replace')[:300]}") from e
+            raise RuntimeError(redact(f"Gemini API {e.code}: {e.read().decode(errors='replace')[:300]}")) from e
         except (urllib.error.URLError, TimeoutError, ConnectionError) as e:  # network trouble, no HTTP answer
             if attempt < 3:
                 time.sleep(2 ** (attempt + 1))
@@ -78,7 +79,7 @@ def ask_model(prompt):
         parts = body["candidates"][0]["content"]["parts"]
         return "".join(p.get("text", "") for p in parts if not p.get("thought"))  # skip reasoning parts
     except (KeyError, IndexError) as e:
-        raise RuntimeError(f"Gemini returned no text: {json.dumps(body)[:300]}") from e
+        raise RuntimeError(redact(f"Gemini returned no text: {json.dumps(body)[:300]}")) from e
 
 
 def parse_tickets(reply):
