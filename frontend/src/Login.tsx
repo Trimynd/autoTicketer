@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { AlertCircle, Loader2, LogIn } from "lucide-react";
 import { api, type User } from "./api";
+import Warp from "./Warp";
 
 export default function Login({ onLogin }: { onLogin: (user: User) => void }) {
   const [username, setUsername] = useState("");
@@ -25,6 +26,7 @@ export default function Login({ onLogin }: { onLogin: (user: User) => void }) {
 
   return (
     <main className="login">
+      <Warp />
       <form className="card login-card" onSubmit={submit}>
         <div className="brand dark">
           <svg viewBox="0 0 32 32" aria-hidden="true">
