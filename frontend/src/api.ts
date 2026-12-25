@@ -18,7 +18,7 @@ export type Options = { types: string[]; priorities: string[]; statuses: string[
 export type User = { username: string };
 export type SyncState = { every: number; missing: string[]; last_run: string | null; error: string | null };
 export type McpClient = { name: string; version: string | null; connected_at: string };
-export type McpStatus = { clients: McpClient[]; setup: { python: string; server: string; username: string } };
+export type McpStatus = { clients: McpClient[]; setup: { python: string; server: string; env: Record<string, string> } };
 
 // Fired when the session is gone (expired, logged out elsewhere); App shows the login page.
 export const LOGGED_OUT = "autoticketer:logged-out";

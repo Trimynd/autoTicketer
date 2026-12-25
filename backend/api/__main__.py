@@ -147,10 +147,13 @@ def retry(body, _query, ctx):
 
 def mcp_status(_body, _query, ctx):
     clients = store.mcp_clients(store.connect(), ctx["user"]["id"])
+    env_vars = {"AUTOTICKETER_USER": ctx["user"]["username"]}
+    if os.environ.get("TICKETS_DB"):  # this API runs on another database: the MCP server must open the same one
+        env_vars["TICKETS_DB"] = os.path.abspath(store.DB_PATH).replace("\\", "/")
     setup = {  # forward slashes work in every client config on Windows too
         "python": sys.executable.replace("\\", "/"),
         "server": MCP_SERVER.replace("\\", "/"),
-        "username": ctx["user"]["username"],
+        "env": env_vars,
     }
     return 200, {"clients": [row(c) for c in clients], "setup": setup}
 
